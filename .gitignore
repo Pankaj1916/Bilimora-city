@@ -1,0 +1,14 @@
+node_modules/
+**/node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.env
+.env.*
+!.env.example
+apps/game/.vite/
+apps/game/dist/
+apps/server/dist/
+packages/*/dist/
+infrastructure/docker/postgres-data/
