@@ -1,0 +1,464 @@
+:root {
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+  color: #f1eee7;
+  background: #101719;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+button,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+
+.game-shell {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  overflow: hidden;
+  background: #687664;
+}
+.game-canvas,
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+}
+.game-canvas {
+  z-index: 0;
+}
+.game-canvas canvas {
+  display: block;
+}
+.scene-vignette {
+  z-index: 1;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(11, 20, 21, 0.92) 0%,
+      rgba(14, 24, 24, 0.77) 35%,
+      rgba(14, 24, 24, 0.18) 75%,
+      rgba(14, 24, 24, 0.12)
+    ),
+    linear-gradient(
+      0deg,
+      rgba(11, 19, 19, 0.73),
+      transparent 24%,
+      transparent 74%,
+      rgba(11, 19, 19, 0.35)
+    );
+  pointer-events: none;
+}
+.menu-layout,
+.loading-screen,
+.error-screen {
+  position: relative;
+  z-index: 2;
+}
+.loading-screen,
+.error-screen {
+  position: absolute;
+  inset: 0;
+}
+.menu-layout {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 34px clamp(24px, 5.7vw, 88px) 26px;
+}
+.topbar,
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wordmark {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 0.19em;
+  color: #e5e3d9;
+}
+.wordmark b {
+  font-weight: 700;
+  color: #fff;
+}
+.wordmark-mark {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid #a4b091;
+  border-radius: 50%;
+  color: #c7d5af;
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.location-tag,
+.eyebrow {
+  letter-spacing: 0.17em;
+  font-size: 10px;
+  color: #c3c8b7;
+  font-weight: 600;
+}
+.location-tag {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  background: #b8c99a;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #b8c99a;
+}
+.hero-copy {
+  width: min(520px, 100%);
+  margin: auto 0;
+  padding: 72px 0 92px;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eyebrow-line {
+  display: inline-block;
+  width: 25px;
+  height: 1px;
+  background: #b6c699;
+}
+.hero-copy h1 {
+  margin: 24px 0 17px;
+  font:
+    500 clamp(52px, 7vw, 94px)/0.99 "Segoe UI Variable",
+    sans-serif;
+  letter-spacing: -0.075em;
+}
+.hero-copy h1 em {
+  color: #c3d0a6;
+  font-style: normal;
+}
+.hero-description {
+  color: #c1c6b9;
+  max-width: 390px;
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0 0 31px;
+}
+.menu-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+}
+.primary-button,
+.secondary-button,
+.text-button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.primary-button:hover,
+.secondary-button:hover {
+  transform: translateY(-2px);
+}
+.primary-button {
+  min-height: 51px;
+  padding: 0 17px;
+  background: #c5d2a8;
+  color: #1b2820;
+  font-size: 13px;
+  font-weight: 700;
+}
+.primary-button:hover {
+  background: #d4dfbb;
+}
+.primary-button svg,
+.secondary-button svg,
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+.button-arrow {
+  margin-left: 23px;
+  font-size: 17px;
+}
+.secondary-button {
+  min-height: 51px;
+  padding: 0 15px;
+  color: #edece4;
+  border: 1px solid rgba(238, 239, 225, 0.28);
+  background: rgba(16, 24, 23, 0.27);
+  font-size: 13px;
+}
+.secondary-button:hover {
+  border-color: rgba(238, 239, 225, 0.66);
+  background: rgba(16, 24, 23, 0.48);
+}
+.text-button {
+  min-height: 48px;
+  padding: 0 7px;
+  color: #c9cdbf;
+  background: transparent;
+  font-size: 12px;
+}
+.text-button span {
+  font-size: 17px;
+}
+.bottom-bar {
+  border-top: 1px solid rgba(235, 236, 222, 0.22);
+  padding-top: 19px;
+  gap: 18px;
+}
+.bottom-bar > div:first-child {
+  display: grid;
+  gap: 5px;
+}
+.footer-label {
+  font-size: 9px;
+  letter-spacing: 0.17em;
+  color: #aab3a4;
+}
+.bottom-bar strong {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+}
+.footer-coordinate {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #d5d8cc;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.footer-coordinate i {
+  width: 3px;
+  height: 3px;
+  background: #c5d2a8;
+  border-radius: 50%;
+}
+.version-tag {
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  color: #aab3a4;
+}
+.loading-screen,
+.error-screen {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 55%, #233230, #101719 68%);
+}
+.loading-mark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 28px;
+  border: 1px solid #889a78;
+  border-radius: 50%;
+  color: #c5d2a8;
+  font:
+    600 20px "Segoe UI Variable",
+    sans-serif;
+}
+.loading-copy h1,
+.error-screen h1 {
+  margin: 11px 0;
+  font:
+    500 clamp(29px, 5vw, 44px) "Segoe UI Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.loading-copy p,
+.error-screen p {
+  color: #aeb8ad;
+  font-size: 14px;
+}
+.loading-track {
+  width: min(240px, 70vw);
+  height: 2px;
+  margin-top: 32px;
+  background: #34423e;
+  overflow: hidden;
+}
+.loading-track span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: #c5d2a8;
+  animation: loading 1.5s ease-in-out infinite alternate;
+}
+@keyframes loading {
+  to {
+    transform: translateX(150%);
+  }
+}
+.error-screen {
+  background: #101719;
+}
+.error-screen h1 {
+  max-width: 550px;
+}
+.error-screen p {
+  max-width: 480px;
+  line-height: 1.7;
+}
+.dialog-card {
+  position: relative;
+  width: min(420px, 100%);
+  margin-top: 25px;
+  padding: 25px;
+  background: rgba(15, 24, 23, 0.88);
+  border: 1px solid rgba(235, 236, 222, 0.2);
+  backdrop-filter: blur(18px);
+}
+.dialog-card h2 {
+  margin: 9px 0 20px;
+  font:
+    500 29px "Segoe UI Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  color: #e7eadf;
+  background: transparent;
+}
+.dialog-close {
+  position: absolute;
+  top: 18px;
+  right: 17px;
+}
+.control-row,
+.setting-row {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid rgba(235, 236, 222, 0.14);
+  color: #e0e3d9;
+  font-size: 13px;
+}
+kbd {
+  color: #c5d2a8;
+  border: 1px solid rgba(197, 210, 168, 0.4);
+  padding: 5px 8px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.setting-row span {
+  display: grid;
+  gap: 4px;
+}
+.setting-row strong {
+  font-weight: 500;
+}
+.setting-row small,
+.dialog-note {
+  color: #aeb8ad;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.setting-row select {
+  padding: 8px;
+  border: 1px solid #66736a;
+  border-radius: 0;
+  color: #f1eee7;
+  background: #1a2724;
+}
+.dialog-note {
+  margin: 17px 0 0;
+}
+.play-state {
+  padding: 17px;
+  background: rgba(15, 24, 23, 0.72);
+  border-left: 2px solid #c5d2a8;
+}
+.play-state p {
+  color: #c1c6b9;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .menu-layout {
+    padding: 23px 22px 19px;
+  }
+  .location-tag {
+    font-size: 8px;
+  }
+  .hero-copy {
+    padding: 70px 0 62px;
+  }
+  .hero-copy h1 {
+    font-size: clamp(50px, 14vw, 73px);
+  }
+  .hero-description {
+    font-size: 14px;
+  }
+  .menu-actions {
+    align-items: stretch;
+  }
+  .primary-button,
+  .secondary-button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .text-button {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .bottom-bar {
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .footer-coordinate {
+    margin-left: auto;
+  }
+  .version-tag {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

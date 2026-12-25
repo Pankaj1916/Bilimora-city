@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model World {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  name        String
+  version     String            @default("0.1.0")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  spawnPoints WorldSpawnPoint[]
+
+  @@index([name])
+}
+
+model WorldSpawnPoint {
+  id        String   @id @default(cuid())
+  worldId   String
+  name      String
+  x         Float
+  y         Float
+  z         Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  world     World    @relation(fields: [worldId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([worldId])
+}
