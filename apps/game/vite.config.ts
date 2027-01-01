@@ -7,5 +7,12 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  server: { port: 5173, strictPort: true },
+  server: {
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      "/api": { target: "http://localhost:3000", changeOrigin: true },
+      "/uploads": { target: "http://localhost:3000", changeOrigin: true },
+    },
+  },
 });

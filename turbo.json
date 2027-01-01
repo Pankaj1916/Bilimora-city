@@ -27,6 +27,10 @@
     },
     "db:seed": {
       "cache": false
+    },
+    "map:generate": {
+      "dependsOn": ["^build"],
+      "cache": false
     }
   }
 }

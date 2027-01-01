@@ -38,6 +38,23 @@ describe("API endpoints", () => {
     );
   });
 
+  it("protects player endpoints when no valid access cookie is present", async () => {
+    await request(app.getHttpServer()).get("/api/v1/player/profile").expect(401);
+    await request(app.getHttpServer()).get("/api/v1/player/game-state").expect(401);
+    await request(app.getHttpServer()).get("/api/v1/player/vehicles").expect(401);
+  });
+
+  it("serves the vehicle catalog while protecting player vehicle state", async () => {
+    const response = await request(app.getHttpServer()).get("/api/v1/vehicles").expect(200);
+    expect(response.body.data).toHaveLength(4);
+    expect(response.body.data.map((vehicle: { category: string }) => vehicle.category)).toEqual(
+      expect.arrayContaining(["car", "motorcycle", "auto-rickshaw"]),
+    );
+    await request(app.getHttpServer())
+      .get("/api/v1/player/vehicles/bilimora-auto-01/state")
+      .expect(401);
+  });
+
   it("serves the initial world configuration contract", async () => {
     const response = await request(app.getHttpServer()).get("/api/v1/world/config").expect(200);
     expect(response.body.success).toBe(true);
@@ -47,6 +64,36 @@ describe("API endpoints", () => {
         worldName: "Virtual Bilimora",
         coordinateSystem: "right-handed-y-up",
         initialSpawnPosition: { x: 0, y: 0, z: 0 },
+      }),
+    );
+  });
+
+  it("serves static map configuration, metadata, and geographic bounds", async () => {
+    const [config, metadata, bounds] = await Promise.all([
+      request(app.getHttpServer()).get("/api/v1/world/map/config").expect(200),
+      request(app.getHttpServer()).get("/api/v1/world/map/metadata").expect(200),
+      request(app.getHttpServer()).get("/api/v1/world/map/bounds").expect(200),
+    ]);
+
+    expect(config.body.data).toEqual(
+      expect.objectContaining({
+        worldId: "bilimora",
+        coordinateSystem: "local-tangent-plane-east-north-meters",
+        assetUrl: "/maps/bilimora-central.geojson",
+      }),
+    );
+    expect(metadata.body.data).toEqual(
+      expect.objectContaining({
+        source: "OpenStreetMap",
+        license: "ODbL-1.0",
+        featureCounts: expect.objectContaining({ roads: 180, buildings: 30 }),
+        buildingAttributes: expect.objectContaining({ osmHeights: 0, estimatedHeights: 30 }),
+      }),
+    );
+    expect(bounds.body.data).toEqual(
+      expect.objectContaining({
+        geographicBounds: config.body.data.geographicBounds,
+        worldBounds: config.body.data.worldBounds,
       }),
     );
   });

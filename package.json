@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "map:generate": "turbo run map:generate --",
     "db:migrate": "npm run db:migrate --workspace @virtual-bilimora/server",
     "db:seed": "npm run db:seed --workspace @virtual-bilimora/server",
     "db:studio": "npm run db:studio --workspace @virtual-bilimora/server"
@@ -38,6 +39,7 @@
     "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
-    "esbuild@0.25.12": true
+    "esbuild@0.25.12": true,
+    "argon2@0.45.3": true
   }
 }
