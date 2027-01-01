@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "map:generate": "turbo run map:generate --",
     "db:migrate": "npm run db:migrate --workspace @virtual-bilimora/server",
-    "db:seed": "npm run db:seed --workspace @virtual-bilimora/server",
+    "db:seed": "npm run build --workspace @virtual-bilimora/shared-types && npm run build --workspace @virtual-bilimora/game-config && npm run db:seed --workspace @virtual-bilimora/server",
     "db:studio": "npm run db:studio --workspace @virtual-bilimora/server"
   },
   "devDependencies": {

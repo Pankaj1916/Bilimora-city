@@ -46,6 +46,18 @@ describe("InteractionRegistry", () => {
     expect(registry.findNearest({ x: 100, y: 0, z: 0 })).toBeNull();
   });
 
+  it("refreshes live positions before querying spatial buckets", () => {
+    const registry = new InteractionRegistry();
+    let position = { x: 1, y: 0, z: 0 };
+    const moving = { ...target("moving", 1), getPosition: () => position };
+    registry.register(moving);
+
+    expect(registry.findNearest({ x: 1, y: 0, z: 0 })?.target.position.x).toBe(1);
+    position = { x: 100, y: 0, z: 0 };
+    expect(registry.findNearest({ x: 1, y: 0, z: 0 })).toBeNull();
+    expect(registry.findNearest({ x: 100, y: 0, z: 0 })?.target.position.x).toBe(100);
+  });
+
   it("does not let an old cleanup callback remove a replacement registration", () => {
     const registry = new InteractionRegistry();
     const cleanupOld = registry.register(target("same-id", 1));

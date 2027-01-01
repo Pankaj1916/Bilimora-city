@@ -2,6 +2,7 @@ import { vehicleCategoryLabel } from "../core/VehicleTypes";
 import { useVehicleStore } from "../stores/vehicle-store";
 
 export function VehicleHUD() {
+  const vehicleMode = useVehicleStore((state) => state.vehicleMode);
   const vehicleId = useVehicleStore((state) => state.activeVehicleId);
   const vehicleName = useVehicleStore((state) => state.activeVehicleName);
   const category = useVehicleStore((state) => state.activeCategory);
@@ -18,7 +19,7 @@ export function VehicleHUD() {
   const toggleAudio = useVehicleStore((state) => state.toggleAudio);
   const clearMessage = useVehicleStore((state) => state.clearMessage);
 
-  if (!vehicleId || !category) return null;
+  if (vehicleMode !== "driving" || !vehicleId || !category) return null;
 
   return (
     <section className="vehicle-hud" aria-label="Vehicle controls">

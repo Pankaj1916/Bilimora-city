@@ -7,6 +7,7 @@ import {
 } from "@/game/interaction/core/InteractionTypes";
 import { useInteractionStore } from "@/game/interaction/stores/interaction-store";
 import { useVehicleStore } from "@/game/vehicles/stores/vehicle-store";
+import { useMissionStore } from "@/game/missions/stores/mission-store";
 
 export function InteractionInput() {
   useEffect(() => {
@@ -18,6 +19,12 @@ export function InteractionInput() {
         event.preventDefault();
         event.stopPropagation();
         interaction.close();
+        return;
+      }
+      if (event.key === "Escape" && useMissionStore.getState().journalOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        useMissionStore.getState().closeJournal();
         return;
       }
       if (event.key === "Escape" && game.status === "playing") {
@@ -34,6 +41,7 @@ export function InteractionInput() {
         !isInteractionKey(event) ||
         event.repeat ||
         game.status !== "playing" ||
+        useVehicleStore.getState().vehicleMode !== "onFoot" ||
         interaction.active ||
         !interaction.nearby
       ) {

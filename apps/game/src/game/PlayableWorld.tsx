@@ -13,6 +13,7 @@ import { InteractionProps, SampleInterior } from "./interaction/components/Inter
 import { useInteractionStore } from "./interaction/stores/interaction-store";
 import type { InteractionTarget } from "./interaction/core/InteractionTypes";
 import { VehicleSystem } from "./vehicles/systems/VehicleSystem";
+import { MissionMarker } from "./missions/components/MissionMarker";
 
 export function PlayableWorld() {
   const status = useGameStore((state) => state.status);
@@ -108,6 +109,7 @@ export function PlayableWorld() {
           onTargetsChange={updateVehicleTargets}
         />
       ) : null}
+      <MissionMarker />
     </PhysicsWorld>
   );
 }

@@ -16,7 +16,8 @@ export function PlayerSystem() {
   const facingRef = useRef(0);
   const motionRef = useRef<PlayerMotion>("idle");
   const spawnPosition = useGameStore((state) => state.player.spawnPosition);
-  const isDriving = useVehicleStore((state) => state.activeVehicleId !== null);
+  const vehicleMode = useVehicleStore((state) => state.vehicleMode);
+  const isDriving = vehicleMode === "driving";
   const totalHalfHeight = defaultPlayerConfig.capsuleHalfHeight + defaultPlayerConfig.capsuleRadius;
 
   useEffect(() => {
@@ -24,14 +25,28 @@ export function PlayerSystem() {
   }, [isDriving]);
 
   useFrame(() => {
-    const activeVehicleId = useVehicleStore.getState().activeVehicleId;
-    const vehicle = activeVehicleId
-      ? useVehicleStore.getState().runtimes[activeVehicleId]
-      : undefined;
     const body = bodyRef.current;
-    if (!body || !vehicle) return;
+    const vehicleState = useVehicleStore.getState();
+    if (!body) return;
+    if (vehicleState.vehicleMode === "exitingVehicle" && vehicleState.pendingExit) {
+      body.setEnabled(true);
+      body.setTranslation(vehicleState.pendingExit.position, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      vehicleState.completeExit();
+      return;
+    }
+    if (
+      vehicleState.vehicleMode !== "enteringVehicle" &&
+      vehicleState.vehicleMode !== "driving"
+    ) {
+      return;
+    }
+    const activeVehicleId = vehicleState.activeVehicleId;
+    const vehicle = activeVehicleId ? vehicleState.runtimes[activeVehicleId] : undefined;
+    if (!activeVehicleId || !vehicle) return;
     body.setTranslation(vehicle.getSeatPosition(), true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    if (vehicleState.vehicleMode === "enteringVehicle") vehicleState.completeEnter(activeVehicleId);
   });
 
   return (
@@ -53,7 +68,7 @@ export function PlayerSystem() {
           friction={0}
           restitution={0}
         />
-        <group visible={!isDriving}>
+        <group visible={vehicleMode === "onFoot"}>
           <group
             name="player-visuals"
             position={[0, -totalHalfHeight, 0]}

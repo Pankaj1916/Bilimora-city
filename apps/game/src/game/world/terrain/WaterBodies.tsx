@@ -4,7 +4,6 @@ import * as THREE from "three";
 import type {
   GeographicCoordinate,
   MapFeatureCollection,
-  MapPosition,
 } from "@virtual-bilimora/shared-types";
 import { createPolygonSurfaceGeometry } from "../map/PolygonGeometry";
 import { createRibbonGeometry, mapLineToWorld } from "../roads/RoadSegment";
@@ -22,36 +21,44 @@ function waterwayWidth(feature: MapFeatureCollection["features"][number]): numbe
   return 2;
 }
 
-export function WaterBodies({ features, origin, debug }: WaterBodiesProps) {
-  const geometry = useMemo(() => {
-    const geometries: THREE.BufferGeometry[] = [];
-    for (const feature of features.features) {
-      if (feature.properties.layer !== "waterBodies") continue;
-      if (feature.geometry.type === "Polygon") {
-        const surface = createPolygonSurfaceGeometry(feature.geometry.coordinates, origin, 0.02);
-        if (surface) geometries.push(surface);
-      } else if (feature.geometry.type === "LineString") {
-        const positions = feature.geometry.coordinates as MapPosition[];
-        geometries.push(
-          createRibbonGeometry([
-            {
-              points: mapLineToWorld(positions, origin),
-              width: waterwayWidth(feature),
-              height: 0.02,
-            },
-          ]),
-        );
-      }
+export function createWaterGeometry(
+  features: MapFeatureCollection,
+  origin: GeographicCoordinate,
+): THREE.BufferGeometry | null {
+  const geometries: THREE.BufferGeometry[] = [];
+  for (const feature of features.features) {
+    if (feature.properties.layer !== "waterBodies") continue;
+    if (feature.geometry.type === "Polygon") {
+      const surface = createPolygonSurfaceGeometry(feature.geometry.coordinates, origin, 0.02);
+      if (surface) geometries.push(surface);
+    } else if (feature.geometry.type === "LineString") {
+      geometries.push(
+        createRibbonGeometry([
+          {
+            points: mapLineToWorld(feature.geometry.coordinates, origin),
+            width: waterwayWidth(feature),
+            height: 0.02,
+          },
+        ]),
+      );
     }
+  }
 
-    if (geometries.length === 0) return null;
-    const merged = mergeGeometries(geometries, false);
-    for (const item of geometries) item.dispose();
-    if (!merged) throw new Error("Mapped water features could not be merged.");
-    merged.computeVertexNormals();
-    merged.computeBoundingSphere();
-    return merged;
-  }, [features, origin]);
+  if (geometries.length === 0) return null;
+  for (const geometry of geometries) geometry.deleteAttribute("uv");
+  const merged = mergeGeometries(geometries, false);
+  for (const geometry of geometries) geometry.dispose();
+  if (!merged) throw new Error("Mapped water features could not be merged.");
+  merged.computeVertexNormals();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+export function WaterBodies({ features, origin, debug }: WaterBodiesProps) {
+  const geometry = useMemo(
+    () => createWaterGeometry(features, origin),
+    [features, origin],
+  );
 
   if (!geometry) return null;
   return (

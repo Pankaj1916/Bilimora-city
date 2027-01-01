@@ -6,6 +6,7 @@ import {
   defaultBilimoraMapConfig,
   defaultBilimoraMapMetadata,
 } from "@virtual-bilimora/game-config";
+import { worldToLatLon } from "@virtual-bilimora/shared-types";
 import { GameCanvas } from "../game/GameCanvas";
 import {
   changeAmbientAudioVolume,
@@ -26,6 +27,7 @@ import { VehicleInput } from "@/game/vehicles/components/VehicleInput";
 import { VehicleHUD } from "@/game/vehicles/ui/VehicleHUD";
 import { VehicleAudio } from "@/game/vehicles/components/VehicleAudio";
 import { useVehicleStore } from "@/game/vehicles/stores/vehicle-store";
+import { MissionManager } from "@/game/missions/components/MissionManager";
 
 function normalizeSettings(settings: PlayerSettings): PlayerSettings {
   return {
@@ -81,12 +83,22 @@ function LoadingScreen() {
 }
 
 function ErrorScreen() {
+  const sceneError = useGameStore((state) => state.sceneError);
+
   return (
     <section className="error-screen" role="alert">
       <span className="eyebrow">WORLD UNAVAILABLE</span>
-      <h1>This browser can’t render the 3D world.</h1>
+      <h1>
+        {sceneError
+          ? "The 3D world stopped while rendering."
+          : "This browser can’t render the 3D world."}
+      </h1>
       <p>
-        Enable WebGL and hardware acceleration in a supported browser, then reload to try again.
+        {sceneError
+          ? import.meta.env.DEV
+            ? sceneError
+            : "Reload the game. If the problem persists, contact support."
+          : "Enable WebGL and hardware acceleration in a supported browser, then reload to try again."}
       </p>
     </section>
   );
@@ -530,16 +542,16 @@ function MenuPanel() {
               onClick={continueGame}
               disabled={!savedGameQuery.data || savedGameQuery.isPending}
             >
-              <Icon name="play" /> Continue Game <span className="button-arrow">↗</span>
+              <Icon name="play" /> Continue your visit <span className="button-arrow">↗</span>
             </button>
             <button className="secondary-button" onClick={startNewGame}>
-              <Icon name="play" /> New Game
+              <Icon name="play" /> Begin exploring
             </button>
             <button className="secondary-button" onClick={() => setStatus("settings")}>
               <Icon name="settings" /> Settings
             </button>
             <button className="secondary-button" onClick={() => setStatus("profile")}>
-              Player Profile
+              Explorer profile
             </button>
             <button
               className="text-button"
@@ -560,14 +572,14 @@ function MenuPanel() {
             ) : null}
             {!savedGameQuery.isPending && !savedGameQuery.data ? (
               <p className="dialog-note">
-                Start a new game to create your first save. Continue Game becomes available
+                Begin exploring to create your first save. Continue your visit becomes available
                 afterward.
               </p>
             ) : null}
             {savedGameQuery.data?.recovered ? (
               <p className="auth-error" role="status">
-                The saved position was outside safe Bilimora bounds. Continue Game will recover at
-                the starting point.
+                The saved position was outside safe Bilimora bounds. Continue your visit will
+                recover at the starting point.
               </p>
             ) : null}
             {logoutMutation.error ? (
@@ -580,14 +592,14 @@ function MenuPanel() {
       </section>
       <footer className="bottom-bar">
         <div>
-          <span className="footer-label">YOUR DESTINATION</span>
+          <span className="footer-label">YOU ARE EXPLORING</span>
           <strong>{defaultBilimoraMapConfig.regionName}</strong>
         </div>
         <div className="footer-coordinate">
           <span>{defaultBilimoraMapConfig.origin.latitude.toFixed(4)}° N</span>
           <i /> <span>{defaultBilimoraMapConfig.origin.longitude.toFixed(4)}° E</span>
         </div>
-        <span className="version-tag">WORLD BUILD 0.1</span>
+        <span className="version-tag">OPENSTREETMAP · ODbL 1.0</span>
       </footer>
     </div>
   );
@@ -607,26 +619,32 @@ function GameHud({
   const featureCounts = useGameStore((state) => state.mapFeatureCounts);
   const ambientAudioEnabled = useGameStore((state) => state.ambientAudioEnabled);
   const setStatus = useGameStore((state) => state.setStatus);
-  const player = useAuthStore((state) => state.player);
-  const savedState = useQuery({
-    queryKey: ["player", "game-state"],
-    queryFn: () => apiRequest<SavedGameState | null>("/player/game-state"),
-  });
+  const coordinates = worldToLatLon(position, defaultBilimoraMapConfig.origin);
+  const movementLabel =
+    motion === "idle"
+      ? "Exploring"
+      : motion === "walking"
+        ? "Walking"
+        : motion === "running"
+          ? "On the move"
+          : motion === "jumping"
+            ? "Jumping"
+            : "In motion";
 
   return (
-    <div className="game-hud" aria-label="Game controls and status">
+    <div className="game-hud" aria-label="City exploration controls and status">
       <div className="hud-header">
         <div className="hud-world-status">
           <span className="live-dot" />
           <span>{defaultBilimoraMapConfig.regionName}</span>
           <i />
-          <span>{motion.toUpperCase()}</span>
+          <span>{movementLabel}</span>
         </div>
         <button className="hud-pause-button" onClick={() => setStatus("paused")}>
-          <Icon name="pause" /> Pause <kbd>ESC</kbd>
+          <Icon name="pause" /> Pause walk <kbd>ESC</kbd>
         </button>
         <button className="hud-save-button" onClick={onSave} disabled={saveState === "saving"}>
-          {saveState === "saving" ? "SAVING…" : "SAVE GAME"}
+          {saveState === "saving" ? "SAVING…" : "SAVE JOURNEY"}
         </button>
         <button
           className="hud-audio-button"
@@ -636,17 +654,6 @@ function GameHud({
         >
           {ambientAudioEnabled ? "SOUND ON" : "SOUND OFF"}
         </button>
-      </div>
-      <div className="hud-player">
-        {player?.profile?.avatarUrl ? (
-          <img src={player.profile.avatarUrl} alt="" />
-        ) : (
-          <span>{player?.username.slice(0, 1).toUpperCase()}</span>
-        )}
-        <div>
-          <strong>{player?.profile?.displayName ?? player?.username}</strong>
-          <small>LEVEL {savedState.data?.playerLevel ?? 1}</small>
-        </div>
       </div>
       <div className={`hud-save-status save-${saveState}`} role="status" aria-live="polite">
         {saveState === "saving"
@@ -662,18 +669,18 @@ function GameHud({
         {grounded ? "On the ground" : motion === "jumping" ? "Jumping" : "Airborne"}
       </div>
       <div className="hud-position" data-player-position>
-        X {position.x.toFixed(1)} <i /> Z {position.z.toFixed(1)}
+        {coordinates.latitude.toFixed(5)}° N <i /> {coordinates.longitude.toFixed(5)}° E
       </div>
       <div className="hud-controls">
         <div className="hud-control-row">
-          <span>MOVE</span>
+          <span>WALK</span>
           <kbd>W</kbd>
           <kbd>A</kbd>
           <kbd>S</kbd>
           <kbd>D</kbd>
         </div>
         <div className="hud-control-row">
-          <span>RUN</span>
+          <span>HURRY</span>
           <kbd>SHIFT</kbd>
           <span>JUMP</span>
           <kbd>SPACE</kbd>
@@ -709,7 +716,6 @@ function GameHud({
       >
         © OpenStreetMap contributors · ODbL 1.0
       </a>
-      <span className="hud-reticle" aria-hidden="true" />
     </div>
   );
 }
@@ -734,11 +740,11 @@ function PausePanel({
         aria-labelledby="pause-title"
       >
         <span className="eyebrow">TAKE A MOMENT</span>
-        <h2 id="pause-title">World paused</h2>
-        <p className="dialog-note">Your character and the world are safely at rest.</p>
+        <h2 id="pause-title">Take a breather</h2>
+        <p className="dialog-note">Your visit is paused. Your progress stays safe.</p>
         <div className="pause-actions">
           <button className="secondary-button" onClick={onSave} disabled={saveState === "saving"}>
-            {saveState === "saving" ? "Saving…" : "Save Game"}
+            {saveState === "saving" ? "Saving…" : "Save journey"}
           </button>
           <button className="primary-button" onClick={() => setStatus("playing")}>
             <Icon name="play" /> Resume exploring
@@ -911,6 +917,7 @@ export function GameApp() {
       <GameCanvas />
       <InteractionInput />
       <VehicleInput />
+      <MissionManager />
       {activeVehicleId ? <VehicleAudio vehicleId={activeVehicleId} /> : null}
       <div className={`scene-vignette ${status === "playing" ? "playing-vignette" : ""}`} />
       {status === "loading" ? <LoadingScreen /> : null}

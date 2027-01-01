@@ -3,7 +3,9 @@ import { defaultVehicleCatalog } from "@virtual-bilimora/game-config";
 import {
   calculateCollisionDamage,
   calculateDriveAcceleration,
+  getGroundedVehicleCenterY,
   getVehicleExitCandidates,
+  isVehicleAtGroundedHeight,
   isVehicleExitWithinBounds,
   speedToKph,
   vehicleCategoryLabel,
@@ -30,6 +32,15 @@ describe("vehicle behavior helpers", () => {
     expect(calculateCollisionDamage(3.99)).toBe(0);
     expect(calculateCollisionDamage(10)).toBe(14);
     expect(calculateCollisionDamage(Number.NaN)).toBe(0);
+  });
+
+  it("accepts only saved vehicle heights within suspension travel of the ground pose", () => {
+    const groundedY = getGroundedVehicleCenterY(car);
+
+    expect(isVehicleAtGroundedHeight(groundedY, car)).toBe(true);
+    expect(isVehicleAtGroundedHeight(groundedY + 0.19, car)).toBe(true);
+    expect(isVehicleAtGroundedHeight(groundedY + 0.21, car)).toBe(false);
+    expect(isVehicleAtGroundedHeight(Number.NaN, car)).toBe(false);
   });
 
   it("offers multiple exit candidates and checks world bounds", () => {

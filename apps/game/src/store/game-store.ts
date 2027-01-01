@@ -31,6 +31,7 @@ interface InteriorReturn {
 
 interface GameState {
   status: GameStatus;
+  sceneError: string | null;
   quality: RenderQuality;
   showControls: boolean;
   player: PlayerState;
@@ -49,6 +50,7 @@ interface GameState {
   interiorReturn: InteriorReturn | null;
   savedSpawnPendingMapLoad: boolean;
   setStatus: (status: GameStatus) => void;
+  setSceneError: (message: string | null) => void;
   setQuality: (quality: RenderQuality) => void;
   toggleControls: () => void;
   setCameraDistance: (distance: number) => void;
@@ -75,6 +77,7 @@ interface GameState {
 
 export const useGameStore = create<GameState>((set, get) => ({
   status: "loading",
+  sceneError: null,
   quality: "high",
   showControls: false,
   player: {
@@ -104,6 +107,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   interiorReturn: null,
   savedSpawnPendingMapLoad: false,
   setStatus: (status) => set({ status }),
+  setSceneError: (sceneError) => set({ sceneError }),
   setQuality: (quality) => set({ quality }),
   toggleControls: () => set((state) => ({ showControls: !state.showControls })),
   setCameraDistance: (distance) => set((state) => ({ camera: { ...state.camera, distance } })),

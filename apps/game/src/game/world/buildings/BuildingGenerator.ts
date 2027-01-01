@@ -1,8 +1,4 @@
-import {
-  defaultBilimoraMapConfig,
-  defaultMapGeometryConfig,
-  defaultTownEnvironmentConfig,
-} from "@virtual-bilimora/game-config";
+import { defaultBilimoraMapConfig, defaultMapGeometryConfig } from "@virtual-bilimora/game-config";
 import type {
   GeographicCoordinate,
   MapFeature,
@@ -208,14 +204,9 @@ export function generateBuildingVolumes(
     const frontage = findRoadFrontage(feature, collection, origin);
     const sourceVisualType = visualTypeFromTags(tags);
     const seed = stableHash(feature.id);
-    const hasVerifiedShopCategory =
-      Boolean(tags.shop) || ["restaurant", "cafe"].includes(tags.amenity ?? "");
-    const estimatedCommercial =
-      sourceVisualType === null &&
-      frontage.distanceMeters <= defaultTownEnvironmentConfig.building.commercialFrontageMeters &&
-      seed / 0x100000000 < defaultTownEnvironmentConfig.building.commercialEstimateChance;
-    const visualType = sourceVisualType ?? (estimatedCommercial ? "commercial" : "residential");
+    const visualType = sourceVisualType ?? "residential";
     const hasStorefront = visualType === "commercial" || visualType === "restaurant";
+    const mappedName = tags["name:gu"] ?? tags.name ?? tags["name:en"] ?? tags["name:hi"] ?? null;
     const sourceHeight = parseNumber(tags.height);
     const sourceFloors = parseNumber(tags["building:levels"]);
     const heightMeters =
@@ -235,26 +226,9 @@ export function generateBuildingVolumes(
       visualTypeSource: sourceVisualType ? "osm" : "estimated",
       seed,
       frontEdgeIndex: frontage.sideIndex,
-      storefrontLabel: hasStorefront
-        ? hasVerifiedShopCategory
-          ? (tags.name ??
-            tags.shop?.replaceAll("_", " ").toUpperCase() ??
-            tags.amenity?.toUpperCase() ??
-            "RETAIL")
-          : sourceVisualType === "restaurant"
-            ? "RESTAURANT"
-            : estimatedCommercial
-              ? "LOCAL RETAIL"
-              : "COMMERCIAL"
-        : null,
-      storefrontLabelSource: hasStorefront
-        ? tags.name && hasVerifiedShopCategory
-          ? "osm-name"
-          : hasVerifiedShopCategory
-            ? "osm-category"
-            : "estimated"
-        : null,
-      name: tags.name ?? null,
+      storefrontLabel: hasStorefront ? mappedName : null,
+      storefrontLabelSource: hasStorefront && mappedName ? "osm-name" : null,
+      name: mappedName,
       heightMeters,
       heightSource: sourceHeight
         ? "osm"

@@ -4,6 +4,7 @@ import { useGameStore } from "@/store/game-store";
 import type { InteractionTarget } from "@/game/interaction/core/InteractionTypes";
 import { useInteractionStore } from "@/game/interaction/stores/interaction-store";
 import { useVehicleStore } from "@/game/vehicles/stores/vehicle-store";
+import { VehicleInput } from "@/game/vehicles/components/VehicleInput";
 import { InteractionInput, InteractionOverlay } from "./InteractionOverlay";
 
 const target: InteractionTarget = {
@@ -122,6 +123,7 @@ describe("interaction overlay and input priority", () => {
     render(
       <>
         <InteractionInput />
+        <VehicleInput />
         <InteractionOverlay />
       </>,
     );
@@ -129,7 +131,12 @@ describe("interaction overlay and input priority", () => {
     fireEvent.keyDown(window, { code: "KeyE", key: "e" });
 
     expect(useVehicleStore.getState().activeVehicleId).toBe("car-1");
+    expect(useVehicleStore.getState().vehicleMode).toBe("enteringVehicle");
     expect(useInteractionStore.getState().active).toBeNull();
     expect(useInteractionStore.getState().nearby).toBeNull();
+
+    useVehicleStore.getState().completeEnter("car-1");
+    fireEvent.keyDown(window, { code: "KeyE", key: "e" });
+    expect(useVehicleStore.getState().vehicleMode).toBe("exitingVehicle");
   });
 });

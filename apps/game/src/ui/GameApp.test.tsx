@@ -59,6 +59,7 @@ describe("game interface", () => {
     );
     useGameStore.setState({
       status: "mainMenu",
+      sceneError: null,
       quality: "high",
       showControls: false,
       mapLoadStatus: "ready",
@@ -90,7 +91,15 @@ describe("game interface", () => {
     useGameStore.setState({ status: "loading" });
     renderApp();
     expect(screen.getByRole("status", { name: "Loading Virtual Bilimora" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /new game/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /begin exploring/i })).not.toBeInTheDocument();
+  });
+
+  it("distinguishes a scene rendering failure from unsupported WebGL", () => {
+    useGameStore.setState({ status: "error", sceneError: "Map geometry failed." });
+    renderApp();
+
+    expect(screen.getByRole("heading", { name: "The 3D world stopped while rendering." })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Map geometry failed.");
   });
 
   it("opens settings and applies visual and camera preferences", () => {
@@ -103,7 +112,7 @@ describe("game interface", () => {
     expect(useGameStore.getState().camera.distance).toBe(9);
     expect(useGameStore.getState().mapDebug).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Back to menu" }));
-    expect(screen.getByRole("button", { name: /continue game/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /continue your visit/i })).toBeInTheDocument();
   });
 
   it("starts or mutes optional ambience and adjusts its volume", () => {
@@ -127,13 +136,13 @@ describe("game interface", () => {
 
   it("enters the playable HUD, pauses, and resumes", () => {
     renderApp();
-    fireEvent.click(screen.getByRole("button", { name: /new game/i }));
-    expect(screen.getByLabelText("Game controls and status")).toBeInTheDocument();
-    expect(screen.getByText("MOVE")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /begin exploring/i }));
+    expect(screen.getByLabelText("City exploration controls and status")).toBeInTheDocument();
+    expect(screen.getByText("WALK")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByRole("dialog", { name: "World paused" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Take a breather" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /resume exploring/i }));
-    expect(screen.getByLabelText("Game controls and status")).toBeInTheDocument();
+    expect(screen.getByLabelText("City exploration controls and status")).toBeInTheDocument();
   });
 
   it("continues from the server-saved position and rotation", async () => {
@@ -159,7 +168,7 @@ describe("game interface", () => {
     );
     useGameStore.setState({ mapLoadStatus: "idle" });
     renderApp();
-    const continueButton = await screen.findByRole("button", { name: /continue game/i });
+    const continueButton = await screen.findByRole("button", { name: /continue your visit/i });
     await waitFor(() => expect(continueButton).toBeEnabled());
     fireEvent.click(continueButton);
     expect(useGameStore.getState().status).toBe("playing");
@@ -172,7 +181,7 @@ describe("game interface", () => {
     useGameStore.setState({ mapLoadStatus: "idle" });
     renderApp();
 
-    const newGameButton = screen.getByRole("button", { name: /new game/i });
+    const newGameButton = screen.getByRole("button", { name: /begin exploring/i });
     expect(newGameButton).toBeEnabled();
     fireEvent.click(newGameButton);
 

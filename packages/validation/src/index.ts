@@ -7,6 +7,7 @@ import type {
   WorldMapConfig,
   WorldMapMetadata,
   WorldInteractionMetadata,
+  MissionDefinition,
 } from "@virtual-bilimora/shared-types";
 
 export const vector3Schema = z
@@ -16,6 +17,150 @@ export const vector3Schema = z
     z: z.number().finite(),
   })
   .strict();
+
+const missionObjectiveBaseSchema = z.object({
+  id: z
+    .string()
+    .min(1)
+    .max(64)
+    .regex(/^[a-z0-9][a-z0-9-]*$/),
+  description: z.string().min(1).max(240),
+  requiredProgress: z.number().int().min(1).max(10_000),
+});
+
+export const missionObjectiveSchema = z.discriminatedUnion("type", [
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("reach-location"),
+      targetId: z.string().min(1).max(96),
+      location: vector3Schema,
+      radius: z.number().positive().max(100),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("reach-vehicle-checkpoint"),
+      targetId: z.string().min(1).max(96),
+      location: vector3Schema,
+      radius: z.number().positive().max(100),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("interact-with-object"),
+      targetId: z.string().min(1).max(96),
+      location: vector3Schema,
+      radius: z.number().positive().max(20),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("inspect-landmark"),
+      targetId: z.string().min(1).max(96),
+      location: vector3Schema,
+      radius: z.number().positive().max(20),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("enter-building"),
+      targetId: z.string().min(1).max(96),
+      location: vector3Schema,
+      radius: z.number().positive().max(20),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("collect-item"),
+      targetId: z.string().min(1).max(96),
+      itemId: z.string().min(1).max(64),
+      location: vector3Schema,
+      radius: z.number().positive().max(20),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("deliver-item"),
+      targetId: z.string().min(1).max(96),
+      itemId: z.string().min(1).max(64),
+      location: vector3Schema,
+      radius: z.number().positive().max(20),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("enter-vehicle"),
+      requiredVehicleCategory: z.enum(["car", "motorcycle", "auto-rickshaw"]).optional(),
+    })
+    .strict(),
+  missionObjectiveBaseSchema
+    .extend({
+      type: z.literal("complete-mission"),
+      missionId: z.string().min(1).max(64),
+    })
+    .strict(),
+]);
+
+export const missionDefinitionSchema: z.ZodType<MissionDefinition> = z
+  .object({
+    id: z
+      .string()
+      .min(1)
+      .max(64)
+      .regex(/^[a-z0-9][a-z0-9-]*$/),
+    slug: z
+      .string()
+      .min(1)
+      .max(64)
+      .regex(/^[a-z0-9][a-z0-9-]*$/),
+    title: z.string().min(1).max(120),
+    description: z.string().min(1).max(1200),
+    category: z.enum([
+      "exploration",
+      "delivery",
+      "interaction",
+      "driving",
+      "collection",
+      "multi-step",
+    ]),
+    difficulty: z.enum(["easy", "medium", "hard"]),
+    estimatedMinutes: z.number().int().min(1).max(600),
+    startLocation: vector3Schema,
+    objectives: z.array(missionObjectiveSchema).min(1).max(30),
+    rewards: z
+      .object({
+        experience: z.number().int().min(0).max(100_000),
+        unlockMissionIds: z.array(z.string().min(1).max(64)).max(30),
+        achievementFlags: z.array(z.string().min(1).max(64)).max(30),
+      })
+      .strict(),
+    prerequisites: z.array(z.string().min(1).max(64)).max(30),
+    minimumPlayerLevel: z.number().int().min(1).max(1000),
+    repeatable: z.boolean(),
+    abandonable: z.boolean(),
+    expiresAt: z.string().datetime().optional(),
+  })
+  .strict()
+  .superRefine((mission, context) => {
+    const objectiveIds = new Set<string>();
+    for (const [index, objective] of mission.objectives.entries()) {
+      if (objectiveIds.has(objective.id)) {
+        context.addIssue({
+          code: "custom",
+          path: ["objectives", index, "id"],
+          message: "Objective ids must be unique within a mission",
+        });
+      }
+      objectiveIds.add(objective.id);
+    }
+    if (new Set(mission.prerequisites).size !== mission.prerequisites.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["prerequisites"],
+        message: "Mission prerequisites must be unique",
+      });
+    }
+  });
 
 export const environmentConfigurationSchema = z
   .object({

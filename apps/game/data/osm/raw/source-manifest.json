@@ -1,12 +1,12 @@
 {
-  "sourceUrl": "https://api.openstreetmap.org/api/0.6/map?bbox=72.963,20.763,72.975,20.771",
-  "retrievedAt": "2026-12-25",
-  "datasetVersion": "2026-12-25",
+  "sourceUrl": "https://api.openstreetmap.org/api/0.6/map?bbox=72.944,20.744,72.994,20.79",
+  "retrievedAt": "2027-01-01",
+  "datasetVersion": "2027-01-01",
   "geographicBounds": {
-    "west": 72.963,
-    "south": 20.763,
-    "east": 72.975,
-    "north": 20.771
+    "west": 72.944,
+    "south": 20.744,
+    "east": 72.994,
+    "north": 20.79
   },
   "license": "ODbL-1.0"
 }

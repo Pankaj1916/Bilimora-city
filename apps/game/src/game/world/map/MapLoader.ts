@@ -73,7 +73,16 @@ export function countMapFeatures(collection: MapFeatureCollection): WorldMapFeat
   return counts;
 }
 
-const nonDrivableRoads = new Set(["footway", "path", "steps", "track", "pedestrian"]);
+const nonDrivableRoads = new Set([
+  "bridleway",
+  "corridor",
+  "cycleway",
+  "footway",
+  "path",
+  "pedestrian",
+  "steps",
+  "track",
+]);
 
 export function findInitialSpawnPoint(
   collection: MapFeatureCollection,

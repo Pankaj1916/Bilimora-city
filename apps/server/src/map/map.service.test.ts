@@ -22,12 +22,13 @@ describe("MapService", () => {
     expect(metadata.attribution).toContain("OpenStreetMap contributors");
     expect(metadata.license).toBe("ODbL-1.0");
     expect(metadata.featureCounts.roads).toBeGreaterThan(0);
-    expect(metadata.featureCounts.buildings).toBe(30);
+    expect(metadata.featureCounts.roads).toBe(724);
+    expect(metadata.featureCounts.buildings).toBe(45);
     expect(metadata.featureCounts.railways).toBeGreaterThan(0);
     expect(metadata.buildingAttributes).toMatchObject({
-      footprints: 30,
+      footprints: 45,
       osmHeights: 0,
-      estimatedHeights: 30,
+      estimatedHeights: 45,
     });
   });
 });

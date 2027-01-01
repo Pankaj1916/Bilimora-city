@@ -48,7 +48,11 @@ export function LandmarkSystem({ features, origin, debug }: LandmarkSystemProps)
     const found = new Map<string, NamedLandmark>();
 
     for (const feature of features.features) {
-      const name = feature.properties.tags.name;
+      const name =
+        feature.properties.tags["name:gu"] ??
+        feature.properties.tags.name ??
+        feature.properties.tags["name:en"] ??
+        feature.properties.tags["name:hi"];
       const presentation = landmarkPresentation(feature.properties.tags);
       if (!name || (!debug && !presentation)) continue;
       const anchor = featureAnchor(feature);

@@ -7,6 +7,7 @@ import { MapModule } from "./map/map.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { PlayerModule } from "./modules/player/player.module.js";
 import { VehicleModule } from "./modules/vehicle/vehicle.module.js";
+import { MissionModule } from "./modules/mission/mission.module.js";
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { VehicleModule } from "./modules/vehicle/vehicle.module.js";
     AuthModule,
     PlayerModule,
     VehicleModule,
+    MissionModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

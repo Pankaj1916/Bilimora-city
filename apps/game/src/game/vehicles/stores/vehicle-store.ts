@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { apiRequest } from "@/services/api-client";
 import { useGameStore } from "@/store/game-store";
+import { clearVehicleControls } from "../core/vehicle-controls";
 import type {
   GameCoordinate,
   PlayerVehicleState,
@@ -17,7 +18,16 @@ export interface VehicleRuntimeHandle {
   saveState: (pose: VehicleRuntimePose) => Promise<void>;
 }
 
+export type VehicleMode = "onFoot" | "enteringVehicle" | "driving" | "exitingVehicle";
+
+interface PendingVehicleExit {
+  position: GameCoordinate;
+  rotationY: number;
+  pose: VehicleRuntimePose;
+}
+
 interface VehicleState {
+  vehicleMode: VehicleMode;
   activeVehicleId: string | null;
   activeVehicleName: string | null;
   activeCategory: VehicleCategory | null;
@@ -29,13 +39,16 @@ interface VehicleState {
   headlights: boolean;
   audioEnabled: boolean;
   message: string | null;
+  pendingExit: PendingVehicleExit | null;
   healthById: Record<string, number>;
   headlightsById: Record<string, boolean>;
   runtimes: Record<string, VehicleRuntimeHandle>;
   register: (id: string, handle: VehicleRuntimeHandle, health: number) => void;
   unregister: (id: string) => void;
   enter: (id: string) => boolean;
+  completeEnter: (id: string) => void;
   exit: () => void;
+  completeExit: () => void;
   updateTelemetry: (id: string, pose: VehicleRuntimePose, gear: "P" | "D" | "R") => void;
   damage: (id: string, amount: number) => void;
   toggleCamera: () => void;
@@ -48,6 +61,7 @@ interface VehicleState {
 }
 
 const initialState = {
+  vehicleMode: "onFoot" as const,
   activeVehicleId: null,
   activeVehicleName: null,
   activeCategory: null,
@@ -59,6 +73,7 @@ const initialState = {
   headlights: false,
   audioEnabled: true,
   message: null,
+  pendingExit: null,
 };
 
 export const useVehicleStore = create<VehicleState>((set, get) => ({
@@ -80,9 +95,11 @@ export const useVehicleStore = create<VehicleState>((set, get) => ({
         runtimes,
         ...(state.activeVehicleId === id
           ? {
+              vehicleMode: "onFoot" as const,
               activeVehicleId: null,
               activeVehicleName: null,
               activeCategory: null,
+              pendingExit: null,
               message: "Vehicle is no longer available.",
             }
           : {}),
@@ -95,11 +112,12 @@ export const useVehicleStore = create<VehicleState>((set, get) => ({
       return false;
     }
     const health = get().healthById[id] ?? 100;
-    if (get().activeVehicleId || health <= 0) {
+    if (get().vehicleMode !== "onFoot" || get().activeVehicleId || health <= 0) {
       set({ message: health <= 0 ? "This vehicle cannot be driven." : "You are already driving." });
       return false;
     }
     set({
+      vehicleMode: "enteringVehicle",
       activeVehicleId: id,
       activeVehicleName: runtime.displayName,
       activeCategory: runtime.category,
@@ -112,12 +130,17 @@ export const useVehicleStore = create<VehicleState>((set, get) => ({
     });
     return true;
   },
+  completeEnter: (id) => {
+    if (get().vehicleMode !== "enteringVehicle" || get().activeVehicleId !== id) return;
+    set({ vehicleMode: "driving" });
+  },
   exit: () => {
-    const { activeVehicleId, runtimes } = get();
-    if (!activeVehicleId) return;
+    const { activeVehicleId, runtimes, vehicleMode } = get();
+    if (!activeVehicleId || vehicleMode !== "driving") return;
     const runtime = runtimes[activeVehicleId];
     if (!runtime) {
       set({
+        vehicleMode: "onFoot",
         activeVehicleId: null,
         activeVehicleName: null,
         activeCategory: null,
@@ -135,18 +158,34 @@ export const useVehicleStore = create<VehicleState>((set, get) => ({
       return;
     }
     const pose = runtime.getPose();
-    useGameStore.getState().setPlayerSpawnPosition(exitPosition, pose.rotationY);
     set({
+      vehicleMode: "exitingVehicle",
+      pendingExit: { position: exitPosition, rotationY: pose.rotationY, pose },
+      message: "Exiting safely…",
+    });
+    clearVehicleControls();
+  },
+  completeExit: () => {
+    const { activeVehicleId, pendingExit, runtimes, vehicleMode } = get();
+    if (!activeVehicleId || !pendingExit || vehicleMode !== "exitingVehicle") return;
+    const runtime = runtimes[activeVehicleId];
+    useGameStore
+      .getState()
+      .setPlayerSpawnPosition(pendingExit.position, pendingExit.rotationY);
+    set({
+      vehicleMode: "onFoot",
       activeVehicleId: null,
       activeVehicleName: null,
       activeCategory: null,
       speedKph: 0,
       gear: "P",
       handbrake: false,
-      message: "Exited safely. Saving vehicle state…",
+      pendingExit: null,
+      message: runtime ? "Exited safely. Saving vehicle state…" : "Exited safely.",
     });
+    if (!runtime) return;
     void runtime
-      .saveState(pose)
+      .saveState(pendingExit.pose)
       .then(() => set({ message: "Vehicle state saved." }))
       .catch(() => set({ message: "Exited safely, but vehicle state could not be saved." }));
   },

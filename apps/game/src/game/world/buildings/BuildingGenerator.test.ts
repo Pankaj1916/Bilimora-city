@@ -106,6 +106,7 @@ describe("building footprint processing", () => {
     expect(volumes[1]).toMatchObject({
       visualType: "residential",
       visualTypeSource: "osm",
+      storefrontLabel: null,
       heightMeters: 8,
       heightSource: "osm",
       floors: 2,
@@ -118,5 +119,17 @@ describe("building footprint processing", () => {
       storefrontLabelSource: "osm-name",
     });
     expect(generateBuildingVolumes(collection)).toEqual(volumes);
+  });
+
+  it("does not invent storefronts for unnamed buildings", () => {
+    const unnamedBuilding = generateBuildingVolumes(collection).find(
+      ({ featureId }) => featureId === "way/2",
+    );
+
+    expect(unnamedBuilding).toMatchObject({
+      visualType: "residential",
+      storefrontLabel: null,
+      storefrontLabelSource: null,
+    });
   });
 });

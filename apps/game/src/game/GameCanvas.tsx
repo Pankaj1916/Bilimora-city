@@ -8,7 +8,7 @@ import { GameScene } from "./GameScene";
 
 interface BoundaryProps {
   children: ReactNode;
-  onError: () => void;
+  onError: (error: Error) => void;
 }
 
 interface BoundaryState {
@@ -18,9 +18,10 @@ interface BoundaryState {
 class SceneErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   override state: BoundaryState = { hasError: false };
 
-  override componentDidCatch() {
+  override componentDidCatch(error: Error) {
+    console.error("Virtual Bilimora 3D scene failed to render.", error);
     this.setState({ hasError: true });
-    this.props.onError();
+    this.props.onError(error);
   }
 
   override render() {
@@ -31,17 +32,26 @@ class SceneErrorBoundary extends Component<BoundaryProps, BoundaryState> {
 export function GameCanvas() {
   const status = useGameStore((state) => state.status);
   const setStatus = useGameStore((state) => state.setStatus);
+  const setSceneError = useGameStore((state) => state.setSceneError);
   const quality = useGameStore((state) => state.quality);
 
   useEffect(() => {
-    if (!supportsWebGL()) setStatus("error");
-  }, [setStatus]);
+    if (!supportsWebGL()) {
+      setSceneError(null);
+      setStatus("error");
+    }
+  }, [setSceneError, setStatus]);
 
   if (status === "error") return null;
 
   return (
     <div className="game-canvas" aria-label="Virtual Bilimora 3D world">
-      <SceneErrorBoundary onError={() => setStatus("error")}>
+      <SceneErrorBoundary
+        onError={(error) => {
+          setSceneError(error.message);
+          setStatus("error");
+        }}
+      >
         <Canvas
           shadows={quality !== "low"}
           dpr={Math.min(window.devicePixelRatio, defaultRendererConfig.dpr[quality])}

@@ -33,8 +33,15 @@ describe("vehicle state transitions", () => {
 
     expect(useVehicleStore.getState().enter("car-1")).toBe(true);
     expect(useVehicleStore.getState().activeVehicleId).toBe("car-1");
+    expect(useVehicleStore.getState().vehicleMode).toBe("enteringVehicle");
+    useVehicleStore.getState().completeEnter("car-1");
+    expect(useVehicleStore.getState().vehicleMode).toBe("driving");
     useVehicleStore.getState().exit();
 
+    expect(useVehicleStore.getState().vehicleMode).toBe("exitingVehicle");
+    expect(useVehicleStore.getState().activeVehicleId).toBe("car-1");
+    useVehicleStore.getState().completeExit();
+    expect(useVehicleStore.getState().vehicleMode).toBe("onFoot");
     expect(useVehicleStore.getState().activeVehicleId).toBeNull();
     expect(playerSpawn).toHaveBeenCalledWith({ x: 12, y: 1, z: 20 }, 0.4);
     expect(saveState).toHaveBeenCalledOnce();
@@ -47,9 +54,11 @@ describe("vehicle state transitions", () => {
       .getState()
       .register("car-1", runtime({ findSafeExit: () => null, saveState: vi.fn() }), 80);
     useVehicleStore.getState().enter("car-1");
+    useVehicleStore.getState().completeEnter("car-1");
     useVehicleStore.getState().exit();
 
     expect(useVehicleStore.getState().activeVehicleId).toBe("car-1");
+    expect(useVehicleStore.getState().vehicleMode).toBe("driving");
     expect(useVehicleStore.getState().message).toContain("safe place");
   });
 
@@ -57,5 +66,20 @@ describe("vehicle state transitions", () => {
     useVehicleStore.getState().register("car-1", runtime(), 0);
     expect(useVehicleStore.getState().enter("car-1")).toBe(false);
     expect(useVehicleStore.getState().activeVehicleId).toBeNull();
+    expect(useVehicleStore.getState().vehicleMode).toBe("onFoot");
+  });
+
+  it("refuses to exit while the vehicle is moving", () => {
+    useVehicleStore.getState().register(
+      "car-1",
+      runtime({ getPose: () => ({ ...runtime().getPose(), speedKph: 8 }) }),
+      80,
+    );
+    useVehicleStore.getState().enter("car-1");
+    useVehicleStore.getState().completeEnter("car-1");
+    useVehicleStore.getState().exit();
+
+    expect(useVehicleStore.getState().vehicleMode).toBe("driving");
+    expect(useVehicleStore.getState().message).toBe("Slow down and stop before exiting.");
   });
 });

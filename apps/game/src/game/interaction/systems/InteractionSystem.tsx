@@ -26,7 +26,7 @@ export function InteractionSystem({ targets }: { targets: InteractionTarget[] })
     if (
       game.status !== "playing" ||
       useInteractionStore.getState().active ||
-      useVehicleStore.getState().activeVehicleId
+      useVehicleStore.getState().vehicleMode !== "onFoot"
     ) {
       useInteractionStore.getState().setNearby(null);
       return;

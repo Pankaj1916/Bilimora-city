@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  missionDefinitionSchema,
   mapFeatureCollectionSchema,
   worldInteractionCatalogSchema,
   worldInteractionMetadataSchema,
@@ -31,6 +32,68 @@ const validWorld = {
 describe("world validation", () => {
   it("accepts a complete world configuration", () => {
     expect(worldConfigSchema.safeParse(validWorld).success).toBe(true);
+  });
+
+  describe("mission validation", () => {
+    const mission = {
+      id: "visit-station",
+      slug: "visit-station",
+      title: "Visit the Station",
+      description: "Walk to a configured landmark.",
+      category: "exploration",
+      difficulty: "easy",
+      estimatedMinutes: 5,
+      startLocation: { x: 0, y: 1, z: 0 },
+      objectives: [
+        {
+          id: "reach-station",
+          description: "Visit the configured station",
+          requiredProgress: 1,
+          type: "reach-location",
+          targetId: "bilimora-junction",
+          location: { x: 5, y: 1.2, z: -4 },
+          radius: 10,
+        },
+      ],
+      rewards: { experience: 50, unlockMissionIds: [], achievementFlags: [] },
+      prerequisites: [],
+      minimumPlayerLevel: 1,
+      repeatable: false,
+      abandonable: true,
+    };
+
+    it("accepts a configured mission and its typed location objective", () => {
+      expect(missionDefinitionSchema.safeParse(mission).success).toBe(true);
+    });
+
+    it("rejects unsafe objective locations, duplicate objective ids, and unbounded rewards", () => {
+      expect(
+        missionDefinitionSchema.safeParse({
+          ...mission,
+          objectives: [
+            {
+              ...mission.objectives[0],
+              location: { x: Number.POSITIVE_INFINITY, y: 1, z: 0 },
+            },
+          ],
+        }).success,
+      ).toBe(false);
+      expect(
+        missionDefinitionSchema.safeParse({
+          ...mission,
+          objectives: [
+            mission.objectives[0],
+            { ...mission.objectives[0], id: mission.objectives[0].id },
+          ],
+        }).success,
+      ).toBe(false);
+      expect(
+        missionDefinitionSchema.safeParse({
+          ...mission,
+          rewards: { ...mission.rewards, experience: 100_001 },
+        }).success,
+      ).toBe(false);
+    });
   });
 
   it("rejects a world with an invalid position", () => {

@@ -81,4 +81,31 @@ describe("OSM map data processing", () => {
     expect(collection.features[3]?.geometry.type).toBe("LineString");
     expect(collection.features.some((feature) => feature.id === "node/6")).toBe(false);
   });
+
+  it("keeps mapped cycleways and cultivated land as real map features", () => {
+    const collection = convertOsmToMapFeatures(
+      [
+        { id: "1", latitude: 0.2, longitude: 0.2, tags: {} },
+        { id: "2", latitude: 0.3, longitude: 0.3, tags: {} },
+        { id: "3", latitude: 0.4, longitude: 0.4, tags: {} },
+        { id: "4", latitude: 0.4, longitude: 0.2, tags: {} },
+      ],
+      [
+        { id: "cycle", nodeIds: ["1", "2"], tags: { highway: "cycleway" } },
+        {
+          id: "field",
+          nodeIds: ["1", "2", "3", "4", "1"],
+          tags: { landuse: "farmland" },
+        },
+      ],
+      bounds,
+    );
+
+    expect(collection.features.map((feature) => feature.properties.layer)).toEqual([
+      "roads",
+      "greenAreas",
+    ]);
+    expect(collection.features[0]?.properties.tags.highway).toBe("cycleway");
+    expect(collection.features[1]?.properties.tags.landuse).toBe("farmland");
+  });
 });

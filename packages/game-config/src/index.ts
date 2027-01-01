@@ -5,6 +5,7 @@ import type {
   WorldMapConfig,
   WorldMapMetadata,
 } from "@virtual-bilimora/shared-types";
+import { createDefaultMissionCatalog } from "./missions.js";
 import { generatedBilimoraMapData } from "./bilimora-map-generated.js";
 
 export const defaultCameraConfig = {
@@ -12,12 +13,12 @@ export const defaultCameraConfig = {
   near: 0.1,
   far: 2500,
   position: [0, 4.5, 8] as const,
-  distance: 7.5,
+  distance: 9,
   height: 1.25,
   sensitivity: 0.0025,
   smoothing: 11,
-  minDistance: 3.5,
-  maxDistance: 12,
+  minDistance: 4.5,
+  maxDistance: 16,
   minPitch: -0.08,
   maxPitch: 0.78,
 };
@@ -39,14 +40,24 @@ export const defaultPhysicsConfig = {
 
 export const defaultMapGeometryConfig = {
   roadWidthsMeters: {
+    motorway: 13,
+    motorway_link: 8,
+    trunk: 12,
+    trunk_link: 8,
     primary: 10,
+    primary_link: 7,
     secondary: 8,
+    secondary_link: 6,
     tertiary: 6.5,
+    tertiary_link: 5,
     residential: 5.2,
     service: 3.5,
     unclassified: 4.2,
     living_street: 4.5,
     pedestrian: 3.5,
+    cycleway: 1.8,
+    bridleway: 2.4,
+    corridor: 2.2,
     footway: 1.8,
     path: 1.6,
     steps: 1.6,
@@ -82,8 +93,6 @@ export const defaultTownEnvironmentConfig = {
     windowWidthMeters: 0.72,
     windowHeightMeters: 0.92,
     parapetHeightMeters: 0.55,
-    commercialFrontageMeters: 18,
-    commercialEstimateChance: 0.38,
   },
   streets: {
     inferredFootpathRoadClasses: ["primary", "secondary", "tertiary"] as const,
@@ -126,16 +135,15 @@ export const defaultPlayerConfig = {
   deceleration: 22,
   jumpVelocity: 5.4,
   groundProbeDistance: 0.18,
-  modelPath: "/models/robot-expressive.glb",
 };
 
 export const defaultEnvironmentConfiguration: EnvironmentConfiguration = {
   timeOfDay: "morning",
   ambientLightIntensity: 0.65,
   sunlightIntensity: 2.1,
-  fogNear: 120,
-  fogFar: 900,
-  groundColor: "#77876b",
+  fogNear: 180,
+  fogFar: 1600,
+  groundColor: "#b4a47f",
   skyColor: "#a8cde2",
 };
 
@@ -149,16 +157,16 @@ export const defaultWorldConfig: WorldConfig = {
 };
 
 const bilimoraGeographicBounds: GeographicBounds = {
-  west: 72.963,
-  south: 20.763,
-  east: 72.975,
-  north: 20.771,
+  west: 72.944,
+  south: 20.744,
+  east: 72.994,
+  north: 20.79,
 };
 
 export const defaultBilimoraMapConfig: WorldMapConfig = {
   worldId: defaultWorldConfig.worldId,
   worldName: defaultWorldConfig.worldName,
-  regionName: "Bilimora Junction & Central Bilimora",
+  regionName: "Bilimora, Navsari District",
   origin: { latitude: 20.7671693, longitude: 72.9693451 },
   coordinateSystem: "local-tangent-plane-east-north-meters",
   geographicBounds: bilimoraGeographicBounds,
@@ -166,17 +174,20 @@ export const defaultBilimoraMapConfig: WorldMapConfig = {
     latitude: 20.7671693,
     longitude: 72.9693451,
   }),
-  spawnAnchor: { latitude: 20.7671693, longitude: 72.9693451 },
+  spawnAnchor: { latitude: 20.76835852, longitude: 72.97083384 },
   datasetVersion: generatedBilimoraMapData.datasetVersion,
   assetUrl: "/maps/bilimora-central.geojson",
   supportedLayers: ["roads", "railways", "buildings", "greenAreas", "waterBodies", "landmarks"],
 };
 
+export { experiencePerLevel, experienceToNextLevel, levelForExperience } from "./missions.js";
+export const defaultMissionCatalog = createDefaultMissionCatalog(defaultBilimoraMapConfig);
+
 export const defaultBilimoraMapMetadata: WorldMapMetadata = {
   worldId: defaultBilimoraMapConfig.worldId,
   datasetVersion: defaultBilimoraMapConfig.datasetVersion,
   source: "OpenStreetMap",
-  sourceUrl: "https://api.openstreetmap.org/api/0.6/map?bbox=72.963,20.763,72.975,20.771",
+  sourceUrl: "https://api.openstreetmap.org/api/0.6/map?bbox=72.944,20.744,72.994,20.79",
   attribution: "© OpenStreetMap contributors",
   license: "ODbL-1.0",
   retrievedAt: generatedBilimoraMapData.retrievedAt,

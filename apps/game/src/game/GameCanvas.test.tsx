@@ -6,9 +6,15 @@ import { useGameStore } from "../store/game-store";
 import { GameCanvas } from "./GameCanvas";
 
 const capability = vi.hoisted(() => ({ webgl: true }));
+const renderingFailure = vi.hoisted(() => ({ message: null as string | null }));
 
 vi.mock("./capabilities", () => ({ supportsWebGL: () => capability.webgl }));
-vi.mock("./GameScene", () => ({ GameScene: () => null }));
+vi.mock("./GameScene", () => ({
+  GameScene: () => {
+    if (renderingFailure.message) throw new Error(renderingFailure.message);
+    return null;
+  },
+}));
 vi.mock("@react-three/fiber", () => ({
   Canvas: ({ children, onCreated }: { children: ReactNode; onCreated: () => void }) => {
     useEffect(() => onCreated(), [onCreated]);
@@ -19,7 +25,8 @@ vi.mock("@react-three/fiber", () => ({
 describe("GameCanvas", () => {
   beforeEach(() => {
     capability.webgl = true;
-    useGameStore.setState({ status: "loading" });
+    renderingFailure.message = null;
+    useGameStore.setState({ status: "loading", sceneError: null });
   });
 
   it("marks the world ready when canvas initialization succeeds", async () => {
@@ -31,5 +38,18 @@ describe("GameCanvas", () => {
     capability.webgl = false;
     render(<GameCanvas />);
     await waitFor(() => expect(useGameStore.getState().status).toBe("error"));
+  });
+
+  it("preserves the scene error when rendering fails", async () => {
+    renderingFailure.message = "Map geometry failed.";
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    useGameStore.setState({ status: "playing" });
+
+    render(<GameCanvas />);
+
+    await waitFor(() => {
+      expect(useGameStore.getState().status).toBe("error");
+      expect(useGameStore.getState().sceneError).toBe("Map geometry failed.");
+    });
   });
 });

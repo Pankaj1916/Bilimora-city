@@ -20,13 +20,23 @@ export interface OsmWayRecord {
 }
 
 const roadClasses = new Set([
+  "motorway",
+  "motorway_link",
+  "trunk",
+  "trunk_link",
   "primary",
+  "primary_link",
   "secondary",
+  "secondary_link",
   "tertiary",
+  "tertiary_link",
   "residential",
   "service",
   "unclassified",
   "living_street",
+  "cycleway",
+  "bridleway",
+  "corridor",
   "pedestrian",
   "footway",
   "path",
@@ -44,7 +54,18 @@ const railwayClasses = new Set([
 ]);
 
 const greenTags = {
-  landuse: new Set(["grass", "meadow", "recreation_ground", "village_green", "forest"]),
+  landuse: new Set([
+    "grass",
+    "meadow",
+    "recreation_ground",
+    "village_green",
+    "forest",
+    "farmland",
+    "orchard",
+    "vineyard",
+    "plant_nursery",
+    "allotments",
+  ]),
   leisure: new Set(["park", "garden", "playground", "golf_course"]),
   natural: new Set(["grassland", "wood", "scrub"]),
 };

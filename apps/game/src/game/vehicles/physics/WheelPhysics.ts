@@ -2,12 +2,14 @@ import { useRapier } from "@react-three/rapier";
 import type { RapierRigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import type { VehicleConfig } from "@virtual-bilimora/shared-types";
+import { VEHICLE_SUSPENSION_TRAVEL } from "../core/VehicleTypes";
 
 type RapierRuntime = ReturnType<typeof useRapier>;
 const offsetsByVehicle = new WeakMap<VehicleConfig, THREE.Vector3[]>();
 const rayOrigin = { x: 0, y: 0, z: 0 };
 const rayOffset = new THREE.Vector3();
 const rayQuaternion = new THREE.Quaternion();
+const gravityMagnitude = 9.81;
 
 export function wheelContactOffsets(vehicle: VehicleConfig): THREE.Vector3[] {
   const cached = offsetsByVehicle.get(vehicle);
@@ -42,6 +44,29 @@ function rememberOffsets(vehicle: VehicleConfig, offsets: THREE.Vector3[]): THRE
   return offsets;
 }
 
+export function calculateWheelSuspensionForce(
+  compression: number,
+  verticalVelocity: number,
+  sprungMass: number,
+): number {
+  if (
+    !Number.isFinite(compression) ||
+    !Number.isFinite(verticalVelocity) ||
+    !Number.isFinite(sprungMass) ||
+    sprungMass <= 0
+  ) {
+    throw new RangeError("Wheel suspension inputs must be finite and sprung mass must be positive.");
+  }
+  if (compression <= 0) return 0;
+
+  const springRate = (sprungMass * gravityMagnitude) / VEHICLE_SUSPENSION_TRAVEL;
+  const damping = 2 * Math.sqrt(springRate * sprungMass) * 0.72;
+  const springForce = Math.min(compression, VEHICLE_SUSPENSION_TRAVEL) * springRate;
+  const dampingForce = verticalVelocity * damping;
+  const maximumForce = sprungMass * gravityMagnitude * 1.5;
+  return Math.max(0, Math.min(maximumForce, springForce - dampingForce));
+}
+
 export function applyWheelSuspension(
   body: RapierRigidBody,
   runtime: RapierRuntime,
@@ -53,11 +78,10 @@ export function applyWheelSuspension(
   rayQuaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
   const wheelOffsets = wheelContactOffsets(vehicle);
   const wheelCount = wheelOffsets.length;
-  const restLength = 0.5;
-  const springRate = (vehicle.mass * 9.81) / (wheelCount * 0.2);
-  const damping = vehicle.mass * 0.72;
+  const sprungMass = vehicle.mass / wheelCount;
+  const restLength = vehicle.dimensions.wheelRadius * 0.7 + VEHICLE_SUSPENSION_TRAVEL;
   const verticalVelocity = body.linvel().y;
-  const maxRayLength = 0.98;
+  const maxRayLength = restLength + VEHICLE_SUSPENSION_TRAVEL;
 
   for (const offset of wheelOffsets) {
     rayOffset
@@ -79,11 +103,8 @@ export function applyWheelSuspension(
     );
     if (!hit) continue;
     const compression = restLength - hit.timeOfImpact;
-    if (compression <= 0) continue;
-    const force = Math.max(
-      0,
-      Math.min(vehicle.mass * 9.81, compression * springRate - verticalVelocity * damping),
-    );
+    const force = calculateWheelSuspensionForce(compression, verticalVelocity, sprungMass);
+    if (force <= 0) continue;
     body.applyImpulseAtPoint(
       { x: 0, y: force * Math.min(delta, 0.05), z: 0 },
       { x: rayOrigin.x, y: rayOrigin.y - hit.timeOfImpact, z: rayOrigin.z },

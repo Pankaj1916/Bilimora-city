@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BallCollider, CuboidCollider, RigidBody } from "@react-three/rapier";
+import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useRapier } from "@react-three/rapier";
 import type { RapierRigidBody } from "@react-three/rapier";
 import * as THREE from "three";
@@ -23,7 +23,6 @@ import { stepVehiclePhysics, getBodyYaw, getForwardSpeed } from "../physics/Vehi
 import { applyWheelSuspension } from "../physics/WheelPhysics";
 import { ProceduralVehicleModel } from "./ProceduralVehicleModel";
 import { VehicleCamera } from "../camera/VehicleCamera";
-import { wheelContactOffsets } from "../physics/WheelPhysics";
 
 interface VehicleProps {
   vehicle: VehicleConfig;
@@ -110,7 +109,6 @@ export function Vehicle({ vehicle, spawn, bounds, health }: VehicleProps) {
   const rapierRuntime = useRapier();
   const { rapier, world } = rapierRuntime;
   const headlights = useVehicleStore((state) => state.headlightsById[vehicle.id] ?? false);
-  const wheelOffsets = useMemo(() => wheelContactOffsets(vehicle), [vehicle]);
 
   useEffect(() => {
     const handle = {
@@ -159,7 +157,9 @@ export function Vehicle({ vehicle, spawn, bounds, health }: VehicleProps) {
     if (!body) return;
     const speed = getForwardSpeed(body);
     speedRef.current.current = speed;
-    const isActive = useVehicleStore.getState().activeVehicleId === vehicle.id;
+    const vehicleState = useVehicleStore.getState();
+    const isActive =
+      vehicleState.vehicleMode === "driving" && vehicleState.activeVehicleId === vehicle.id;
     brakingRef.current = isActive && (vehicleControls.throttle < 0 || vehicleControls.handbrake);
     if (isActive) {
       const effectiveControls =
@@ -264,6 +264,7 @@ export function Vehicle({ vehicle, spawn, bounds, health }: VehicleProps) {
         name={`vehicle-${vehicle.id}`}
         type="dynamic"
         colliders={false}
+        mass={vehicle.mass}
         position={[spawn.position.x, spawn.position.y, spawn.position.z]}
         rotation={[0, spawn.rotationY, 0]}
         enabledRotations={
@@ -291,15 +292,6 @@ export function Vehicle({ vehicle, spawn, bounds, health }: VehicleProps) {
           friction={vehicle.category === "motorcycle" ? 0.7 : 0.85}
           restitution={0.02}
         />
-        {wheelOffsets.map((offset, index) => (
-          <BallCollider
-            key={index}
-            args={[vehicle.dimensions.wheelRadius]}
-            position={[offset.x, vehicle.dimensions.wheelRadius - height / 2, offset.z]}
-            friction={vehicle.category === "motorcycle" ? 0.95 : 1.1}
-            restitution={0.01}
-          />
-        ))}
         <ProceduralVehicleModel
           vehicle={vehicle}
           speedRef={speedRef.current}

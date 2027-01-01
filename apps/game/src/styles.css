@@ -502,7 +502,7 @@ button {
   margin-bottom: 28px;
   border: 1px solid #889a78;
   border-radius: 50%;
-  color: #c5d2a8;
+  color: #dfc47f;
   font:
     600 20px "Segoe UI Variable",
     sans-serif;
@@ -705,74 +705,40 @@ kbd {
 }
 .hud-header {
   position: absolute;
-  top: 26px;
+  top: 22px;
   left: clamp(18px, 3vw, 44px);
   right: clamp(18px, 3vw, 44px);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
 }
 .hud-save-button {
   min-height: 39px;
   padding: 0 12px;
-  color: #c5d2a8;
-  background: rgba(14, 23, 22, 0.72);
-  border: 1px solid rgba(197, 210, 168, 0.42);
+  border: 1px solid #d5b875;
+  border-radius: 9px;
+  background: #e4c47f;
+  color: #3b4637;
   cursor: pointer;
   pointer-events: auto;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-}
-.hud-player {
-  position: absolute;
-  top: 82px;
-  right: clamp(18px, 3vw, 44px);
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  background: rgba(14, 23, 22, 0.72);
-  border: 1px solid rgba(235, 236, 222, 0.2);
-  color: #f1eee7;
-}
-.hud-player img,
-.hud-player > span {
-  display: grid;
-  place-items: center;
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #52634e;
-  color: #e4ebd2;
-}
-.hud-player div {
-  display: grid;
-  gap: 3px;
-}
-.hud-player strong {
-  font-size: 11px;
-  font-weight: 600;
-}
-.hud-player small {
-  color: #c5d2a8;
-  font-size: 8px;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 .hud-save-status {
   position: absolute;
-  top: 130px;
+  bottom: 52px;
   right: clamp(18px, 3vw, 44px);
-  color: #d6dfc3;
+  color: #fff3d4;
   font-size: 10px;
-  text-shadow: 0 1px 6px #18221f;
+  text-shadow: 0 1px 5px #25312c;
 }
 .hud-save-status.save-error {
-  color: #ffc0a9;
+  color: #ffc2a4;
 }
 .hud-save-status.save-saving {
-  color: #f0d59a;
+  color: #f5d58b;
 }
 .hud-world-status,
 .hud-pause-button,
@@ -782,21 +748,22 @@ kbd {
   gap: 10px;
   min-height: 39px;
   padding: 0 13px;
-  color: #f1eee7;
-  background: rgba(14, 23, 22, 0.72);
-  border: 1px solid rgba(235, 236, 222, 0.22);
-  backdrop-filter: blur(14px);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  color: #34463d;
+  background: rgba(246, 239, 220, 0.94);
+  border: 1px solid rgba(89, 103, 79, 0.35);
+  border-radius: 9px;
+  backdrop-filter: blur(12px);
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 .hud-world-status i {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgba(235, 236, 222, 0.45);
+  background: rgba(52, 70, 61, 0.42);
 }
 .hud-world-status > span:last-child {
-  color: #c5d2a8;
+  color: #7e6334;
 }
 .hud-pause-button {
   pointer-events: auto;
@@ -806,7 +773,7 @@ kbd {
   transition: background 0.18s ease;
 }
 .hud-pause-button:hover {
-  background: rgba(27, 41, 37, 0.94);
+  background: #fff8e9;
 }
 .hud-pause-button svg {
   width: 15px;
@@ -815,18 +782,20 @@ kbd {
 .hud-pause-button kbd {
   padding: 4px 6px;
   font-size: 8px;
+  border-color: rgba(52, 70, 61, 0.28);
+  color: #5d675e;
 }
 .hud-audio-button {
   min-height: 39px;
   padding: 0 12px;
-  color: #c5d2a8;
+  color: #46594b;
   cursor: pointer;
   pointer-events: auto;
   font-size: 9px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
 }
 .hud-audio-button:hover {
-  background: rgba(27, 41, 37, 0.94);
+  background: #fff8e9;
 }
 .hud-status {
   position: absolute;
@@ -835,7 +804,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #e7eadf;
+  color: #fff4d8;
   font-size: 11px;
   text-shadow: 0 1px 6px #18221f;
 }
@@ -846,7 +815,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #c7cebd;
+  color: #fff4d8;
   font:
     10px/1.4 ui-monospace,
     "Cascadia Code",
@@ -864,8 +833,8 @@ kbd {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #c5d2a8;
-  box-shadow: 0 0 9px rgba(197, 210, 168, 0.7);
+  background: #dfc47f;
+  box-shadow: 0 0 9px rgba(223, 196, 127, 0.7);
 }
 .ground-indicator.airborne {
   background: #e6b878;
@@ -878,10 +847,12 @@ kbd {
   display: grid;
   gap: 8px;
   padding: 14px 16px;
-  color: #d8ddce;
-  background: rgba(14, 23, 22, 0.72);
-  border: 1px solid rgba(235, 236, 222, 0.2);
-  backdrop-filter: blur(14px);
+  color: #39483e;
+  background: rgba(246, 239, 220, 0.92);
+  border: 1px solid rgba(89, 103, 79, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px rgba(22, 33, 25, 0.16);
+  backdrop-filter: blur(12px);
 }
 .hud-map-credit {
   position: absolute;
@@ -976,17 +947,6 @@ kbd {
 .hud-control-row kbd {
   padding: 3px 5px;
   font-size: 8px;
-}
-.hud-reticle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  border: 1px solid rgba(245, 244, 232, 0.65);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  opacity: 0.75;
 }
 .pause-overlay {
   position: absolute;
@@ -1334,13 +1294,8 @@ kbd {
     padding: 0 7px;
     font-size: 8px;
   }
-  .hud-player {
-    top: 60px;
-    right: 14px;
-    padding: 5px 7px;
-  }
   .hud-save-status {
-    top: 99px;
+    bottom: 44px;
     right: 14px;
     font-size: 8px;
   }

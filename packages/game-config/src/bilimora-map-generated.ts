@@ -1,20 +1,20 @@
 // prettier-ignore
 export const generatedBilimoraMapData = {
-  "datasetVersion": "2026-12-25",
-  "retrievedAt": "2026-12-25",
+  "datasetVersion": "2027-01-01",
+  "retrievedAt": "2027-01-01",
   "featureCounts": {
-    "roads": 180,
-    "railways": 27,
-    "buildings": 30,
+    "roads": 724,
+    "railways": 92,
+    "buildings": 45,
     "greenAreas": 0,
-    "waterBodies": 0,
-    "landmarks": 44
+    "waterBodies": 17,
+    "landmarks": 83
   },
   "buildingAttributes": {
-    "footprints": 30,
+    "footprints": 45,
     "osmHeights": 0,
-    "estimatedHeights": 30,
+    "estimatedHeights": 45,
     "osmFloorCounts": 0,
-    "estimatedFloorCounts": 30
+    "estimatedFloorCounts": 45
   }
 } as const;

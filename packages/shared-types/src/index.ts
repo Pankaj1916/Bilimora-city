@@ -203,6 +203,130 @@ export interface PlayerVehicleState {
   updatedAt?: string;
 }
 
+export type MissionCategory =
+  "exploration" | "delivery" | "interaction" | "driving" | "collection" | "multi-step";
+
+export type MissionDifficulty = "easy" | "medium" | "hard";
+export type MissionStatus =
+  "available" | "locked" | "active" | "completed" | "failed" | "abandoned";
+export type MissionObjectiveStatus = "pending" | "active" | "completed" | "failed";
+export type MissionObjectiveType =
+  | "reach-location"
+  | "interact-with-object"
+  | "inspect-landmark"
+  | "enter-building"
+  | "collect-item"
+  | "deliver-item"
+  | "enter-vehicle"
+  | "reach-vehicle-checkpoint"
+  | "complete-mission";
+
+interface MissionObjectiveBase {
+  id: string;
+  description: string;
+  requiredProgress: number;
+}
+
+export type MissionObjectiveDefinition =
+  | (MissionObjectiveBase & {
+      type: "reach-location" | "reach-vehicle-checkpoint";
+      targetId: string;
+      location: GameCoordinate;
+      radius: number;
+    })
+  | (MissionObjectiveBase & {
+      type: "interact-with-object" | "inspect-landmark" | "enter-building";
+      targetId: string;
+      location: GameCoordinate;
+      radius: number;
+    })
+  | (MissionObjectiveBase & {
+      type: "collect-item" | "deliver-item";
+      targetId: string;
+      itemId: string;
+      location: GameCoordinate;
+      radius: number;
+    })
+  | (MissionObjectiveBase & {
+      type: "enter-vehicle";
+      requiredVehicleCategory?: VehicleCategory;
+    })
+  | (MissionObjectiveBase & { type: "complete-mission"; missionId: string });
+
+export interface MissionRewardConfiguration {
+  experience: number;
+  unlockMissionIds: string[];
+  achievementFlags: string[];
+}
+
+export interface MissionDefinition {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category: MissionCategory;
+  difficulty: MissionDifficulty;
+  estimatedMinutes: number;
+  startLocation: GameCoordinate;
+  objectives: MissionObjectiveDefinition[];
+  rewards: MissionRewardConfiguration;
+  prerequisites: string[];
+  minimumPlayerLevel: number;
+  repeatable: boolean;
+  abandonable: boolean;
+  expiresAt?: string;
+}
+
+export interface MissionObjectiveProgress {
+  objectiveId: string;
+  status: MissionObjectiveStatus;
+  currentProgress: number;
+  requiredProgress: number;
+}
+
+export interface PlayerMission {
+  id: string;
+  mission: MissionDefinition;
+  status: MissionStatus;
+  objectives: MissionObjectiveProgress[];
+  tracked: boolean;
+  attempt: number;
+  acceptedAt: string;
+  completedAt: string | null;
+}
+
+export interface MissionListItem {
+  mission: MissionDefinition;
+  status: MissionStatus;
+  currentAttempt: PlayerMission | null;
+}
+
+export interface PlayerProgression {
+  experience: number;
+  level: number;
+  experienceToNextLevel: number;
+  completedMissionCount: number;
+}
+
+export type MissionGameplayEventType =
+  | "reach-location"
+  | "interact"
+  | "inspect"
+  | "enter-building"
+  | "collect-item"
+  | "deliver-item"
+  | "enter-vehicle"
+  | "vehicle-checkpoint";
+
+export interface MissionGameplayEvent {
+  eventId: string;
+  objectiveId: string;
+  eventType: MissionGameplayEventType;
+  targetId?: string;
+  itemId?: string;
+  vehicleId?: string;
+}
+
 export interface WorldMapBounds {
   worldId: string;
   datasetVersion: string;

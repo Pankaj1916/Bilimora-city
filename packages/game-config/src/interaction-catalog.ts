@@ -4,6 +4,19 @@ const worldId = "bilimora";
 
 export const defaultInteractionCatalog: WorldInteractionMetadata[] = [
   {
+    id: "mission-board-demo",
+    worldId,
+    kind: "use",
+    displayName: "Mission board (demo)",
+    prompt: "View missions",
+    category: "Gameplay demo",
+    description: "Browse configured missions in the mission journal.",
+    source: "gameplay-demo",
+    range: 3.4,
+    placement: { x: -4.5, z: -2 },
+    message: "Open the mission journal to browse available adventures.",
+  },
+  {
     id: "world-guide",
     worldId,
     kind: "read",

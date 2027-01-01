@@ -86,8 +86,8 @@ describe("API endpoints", () => {
       expect.objectContaining({
         source: "OpenStreetMap",
         license: "ODbL-1.0",
-        featureCounts: expect.objectContaining({ roads: 180, buildings: 30 }),
-        buildingAttributes: expect.objectContaining({ osmHeights: 0, estimatedHeights: 30 }),
+        featureCounts: expect.objectContaining({ roads: 724, buildings: 45 }),
+        buildingAttributes: expect.objectContaining({ osmHeights: 0, estimatedHeights: 45 }),
       }),
     );
     expect(bounds.body.data).toEqual(

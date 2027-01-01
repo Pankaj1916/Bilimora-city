@@ -8,6 +8,7 @@ interface InteractionState {
   feedback: string | null;
   dialogueLine: number;
   dialogueResponse: string | null;
+  successfulInteraction: { targetId: string; sequence: number } | null;
   doorStates: Record<string, boolean>;
   setNearby: (target: InteractionTarget | null) => void;
   interactNearby: () => void;
@@ -19,6 +20,7 @@ interface InteractionState {
   enter: () => void;
   exit: () => void;
   clearFeedback: () => void;
+  recordSuccessfulInteraction: (targetId: string) => void;
   reset: () => void;
 }
 
@@ -30,6 +32,7 @@ export const useInteractionStore = create<InteractionState>((set, get) => ({
   feedback: null,
   dialogueLine: 0,
   dialogueResponse: null,
+  successfulInteraction: null,
   doorStates: {},
   setNearby: (nearby) =>
     set((state) => (state.nearby?.metadata.id === nearby?.metadata.id ? state : { nearby })),
@@ -51,6 +54,7 @@ export const useInteractionStore = create<InteractionState>((set, get) => ({
 
     if ((metadata.kind === "open" || metadata.kind === "close") && metadata.doorId) {
       const isOpen = metadata.kind === "open";
+      get().recordSuccessfulInteraction(metadata.id);
       set((state) => ({
         doorStates: { ...state.doorStates, [metadata.doorId!]: isOpen },
         active: isOpen ? target : null,
@@ -78,11 +82,13 @@ export const useInteractionStore = create<InteractionState>((set, get) => ({
 
     if (metadata.kind === "exit") {
       useGameStore.getState().leaveSampleInterior();
+      get().recordSuccessfulInteraction(metadata.id);
       set({ active: null, feedback: null, dialogueLine: 0, dialogueResponse: null });
       return;
     }
 
     set({ active: target, dialogueLine: 0, dialogueResponse: null, feedback: null });
+    if (metadata.kind !== "enter") get().recordSuccessfulInteraction(metadata.id);
   },
   close: () => set({ active: null, dialogueLine: 0, dialogueResponse: null }),
   toggleDoor: (doorId) =>
@@ -104,6 +110,7 @@ export const useInteractionStore = create<InteractionState>((set, get) => ({
       return;
     }
     useGameStore.getState().enterSampleInterior();
+    get().recordSuccessfulInteraction(active.metadata.id);
     set({ active: null, nearby: null, feedback: null, dialogueLine: 0 });
   },
   exit: () => {
@@ -111,6 +118,13 @@ export const useInteractionStore = create<InteractionState>((set, get) => ({
     if (target?.metadata.kind === "exit") get().activate(target);
   },
   clearFeedback: () => set({ feedback: null }),
+  recordSuccessfulInteraction: (targetId) =>
+    set((state) => ({
+      successfulInteraction: {
+        targetId,
+        sequence: (state.successfulInteraction?.sequence ?? 0) + 1,
+      },
+    })),
   reset: () => {
     lastInteractionAt = 0;
     set({
@@ -119,6 +133,7 @@ export const useInteractionStore = create<InteractionState>((set, get) => ({
       feedback: null,
       dialogueLine: 0,
       dialogueResponse: null,
+      successfulInteraction: null,
       doorStates: {},
     });
   },

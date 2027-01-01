@@ -8,7 +8,7 @@ import type {
   WorldCoordinateBounds,
 } from "@virtual-bilimora/shared-types";
 import type { VehicleSpawnPoint } from "./VehicleTypes";
-import { isVehicleExitWithinBounds } from "./VehicleTypes";
+import { getGroundedVehicleCenterY, isVehicleExitWithinBounds } from "./VehicleTypes";
 
 const drivableClasses = new Set([
   "motorway",
@@ -29,6 +29,10 @@ interface RoadRoute {
   nearestDistance: number;
   nearestAlong: number;
   roadWidth: number;
+}
+
+interface BuildingFootprint {
+  points: GameCoordinate[];
 }
 
 function interpolateRoute(route: RoadRoute, distance: number) {
@@ -111,6 +115,133 @@ function roadWidth(highway: string): number {
   );
 }
 
+function buildingFootprints(
+  features: MapFeatureCollection,
+  origin: GeographicCoordinate,
+): BuildingFootprint[] {
+  return features.features.flatMap((feature) => {
+    if (feature.properties.layer !== "buildings" || feature.geometry.type !== "Polygon") return [];
+    const ring = feature.geometry.coordinates[0];
+    if (!ring || ring.length < 4) return [];
+    return [
+      {
+        points: ring.map(([longitude, latitude]) => ({
+          ...latLonToWorld({ longitude, latitude }, origin),
+          y: 0,
+        })),
+      },
+    ];
+  });
+}
+
+function distanceToSegment(
+  point: GameCoordinate,
+  start: GameCoordinate,
+  end: GameCoordinate,
+): number {
+  const deltaX = end.x - start.x;
+  const deltaZ = end.z - start.z;
+  const lengthSquared = deltaX * deltaX + deltaZ * deltaZ;
+  const factor =
+    lengthSquared === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(1, ((point.x - start.x) * deltaX + (point.z - start.z) * deltaZ) / lengthSquared),
+        );
+  return Math.hypot(
+    point.x - (start.x + deltaX * factor),
+    point.z - (start.z + deltaZ * factor),
+  );
+}
+
+function pointInsideFootprint(point: GameCoordinate, footprint: BuildingFootprint): boolean {
+  let inside = false;
+  for (let index = 0, previousIndex = footprint.points.length - 1; index < footprint.points.length; ) {
+    const current = footprint.points[index];
+    const previous = footprint.points[previousIndex];
+    if (!current || !previous) {
+      previousIndex = index;
+      index += 1;
+      continue;
+    }
+    if (
+      (current.z > point.z) !== (previous.z > point.z) &&
+      point.x <
+        ((previous.x - current.x) * (point.z - current.z)) / (previous.z - current.z) +
+          current.x
+    ) {
+      inside = !inside;
+    }
+    previousIndex = index;
+    index += 1;
+  }
+  return inside;
+}
+
+function hasBuildingClearance(
+  position: GameCoordinate,
+  vehicle: VehicleConfig,
+  footprints: BuildingFootprint[],
+): boolean {
+  const clearance = Math.hypot(vehicle.dimensions.length / 2, vehicle.dimensions.width / 2) + 0.5;
+  return footprints.every((footprint) => {
+    if (pointInsideFootprint(position, footprint)) return false;
+    for (let index = 1; index < footprint.points.length; index += 1) {
+      const start = footprint.points[index - 1];
+      const end = footprint.points[index];
+      if (start && end && distanceToSegment(position, start, end) < clearance) return false;
+    }
+    return true;
+  });
+}
+
+function vehiclePlacementsForRoute(
+  route: RoadRoute,
+  vehicles: VehicleConfig[],
+  bounds: WorldCoordinateBounds,
+  footprints: BuildingFootprint[],
+): VehicleSpawnPoint[] {
+  const direction = route.length - route.nearestAlong >= 12 ? 1 : -1;
+  const placements: VehicleSpawnPoint[] = [];
+  for (let index = 0; index < vehicles.length; index += 1) {
+    const vehicle = vehicles[index];
+    if (!vehicle) continue;
+    const offset = (index - (vehicles.length - 1) / 2) * 8;
+    const point = interpolateRoute(route, route.nearestAlong + offset * direction);
+    if (!point) continue;
+    const normalX = point.tangentZ;
+    const normalZ = -point.tangentX;
+    const shoulderOffset = Math.max(0, route.roadWidth / 2 - vehicle.dimensions.width / 2 - 0.35);
+    const position: GameCoordinate = {
+      x: point.x + normalX * shoulderOffset,
+      y: getGroundedVehicleCenterY(vehicle),
+      z: point.z + normalZ * shoulderOffset,
+    };
+    const spawnRadius = Math.hypot(vehicle.dimensions.length / 2, vehicle.dimensions.width / 2);
+    const overlapsVehicle = placements.some((placement) => {
+      const other = vehicles.find(({ id }) => id === placement.vehicleId);
+      if (!other) return false;
+      const otherRadius = Math.hypot(other.dimensions.length / 2, other.dimensions.width / 2);
+      return Math.hypot(position.x - placement.position.x, position.z - placement.position.z) <
+        spawnRadius + otherRadius + 0.6;
+    });
+    if (
+      !isVehicleExitWithinBounds(position, bounds) ||
+      !hasBuildingClearance(position, vehicle, footprints) ||
+      overlapsVehicle
+    ) {
+      continue;
+    }
+    placements.push({
+      vehicleId: vehicle.id,
+      position,
+      rotationY: Math.atan2(-point.tangentX, -point.tangentZ),
+    });
+  }
+  return placements;
+}
+
 export function findVehicleSpawnPoints(
   features: MapFeatureCollection,
   origin: GeographicCoordinate,
@@ -135,37 +266,13 @@ export function findVehicleSpawnPoints(
     (first, second) =>
       first.nearestDistance - second.nearestDistance || second.length - first.length,
   );
-  const route = routes.find(
-    (candidate) => candidate.nearestAlong >= 12 && candidate.length - candidate.nearestAlong >= 12,
-  );
-  if (!route) return [];
-
-  const direction = route.length - route.nearestAlong >= 12 ? 1 : route.nearestAlong >= 12 ? -1 : 1;
-  const offsets =
-    vehicles.length === 1
-      ? [0]
-      : vehicles.map((_, index) => (index - (vehicles.length - 1) / 2) * 8);
-  const placements: VehicleSpawnPoint[] = [];
-  for (let index = 0; index < vehicles.length; index += 1) {
-    const vehicle = vehicles[index];
-    if (!vehicle) continue;
-    const point = interpolateRoute(route, route.nearestAlong + (offsets[index] ?? 0) * direction);
-    if (!point) continue;
-    const tangentLength = Math.hypot(point.tangentX, point.tangentZ) || 1;
-    const normalX = point.tangentZ / tangentLength;
-    const normalZ = -point.tangentX / tangentLength;
-    const shoulderOffset = Math.max(0, route.roadWidth / 2 - vehicle.dimensions.width / 2 - 0.35);
-    const position: GameCoordinate = {
-      x: point.x + normalX * shoulderOffset,
-      y: Math.max(0.85, vehicle.dimensions.height / 2 + 0.08),
-      z: point.z + normalZ * shoulderOffset,
-    };
-    if (!isVehicleExitWithinBounds(position, bounds)) continue;
-    placements.push({
-      vehicleId: vehicle.id,
-      position,
-      rotationY: Math.atan2(-point.tangentX, -point.tangentZ),
-    });
+  const footprints = buildingFootprints(features, origin);
+  let bestPlacements: VehicleSpawnPoint[] = [];
+  for (const route of routes) {
+    if (route.nearestAlong < 12 || route.length - route.nearestAlong < 12) continue;
+    const placements = vehiclePlacementsForRoute(route, vehicles, bounds, footprints);
+    if (placements.length > bestPlacements.length) bestPlacements = placements;
+    if (placements.length === vehicles.length) return placements;
   }
-  return placements;
+  return bestPlacements;
 }

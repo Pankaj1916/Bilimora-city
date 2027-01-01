@@ -5,6 +5,9 @@ import type {
   WorldCoordinateBounds,
 } from "@virtual-bilimora/shared-types";
 
+export const VEHICLE_SUSPENSION_TRAVEL = 0.2;
+export const VEHICLE_GROUND_CLEARANCE = 0.02;
+
 export interface VehicleSpawnPoint {
   vehicleId: string;
   position: GameCoordinate;
@@ -23,6 +26,17 @@ export interface VehicleRuntimePose {
   rotationY: number;
   speedKph: number;
   health: number;
+}
+
+export function getGroundedVehicleCenterY(vehicle: VehicleConfig): number {
+  return vehicle.dimensions.height / 2 + VEHICLE_GROUND_CLEARANCE;
+}
+
+export function isVehicleAtGroundedHeight(positionY: number, vehicle: VehicleConfig): boolean {
+  return (
+    Number.isFinite(positionY) &&
+    Math.abs(positionY - getGroundedVehicleCenterY(vehicle)) <= VEHICLE_SUSPENSION_TRAVEL
+  );
 }
 
 export function speedToKph(speedMetersPerSecond: number): number {

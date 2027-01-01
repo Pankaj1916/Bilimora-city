@@ -3,6 +3,7 @@ import type { GameCoordinate, WorldInteractionMetadata } from "@virtual-bilimora
 export interface InteractionTarget {
   metadata: WorldInteractionMetadata;
   position: GameCoordinate;
+  getPosition?: () => GameCoordinate;
   enabled: boolean;
   requiresLineOfSight?: boolean;
 }

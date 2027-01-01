@@ -55,7 +55,8 @@ interface SourceManifest {
   license: "ODbL-1.0";
 }
 
-const sourceUrl = "https://api.openstreetmap.org/api/0.6/map?bbox=72.963,20.763,72.975,20.771";
+const { west, south, east, north } = defaultBilimoraMapConfig.geographicBounds;
+const sourceUrl = `https://api.openstreetmap.org/api/0.6/map?bbox=${west},${south},${east},${north}`;
 const repositoryRoot = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
 const rawDirectory = resolve(repositoryRoot, "apps/game/data/osm/raw");
 const rawFile = resolve(rawDirectory, "bilimora-central.osm");

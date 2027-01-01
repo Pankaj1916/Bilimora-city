@@ -16,6 +16,7 @@ export class InteractionRegistry {
   private readonly targets = new Map<string, InteractionTarget>();
   private readonly buckets = new Map<string, Set<string>>();
   private readonly registrations = new Map<string, symbol>();
+  private readonly dynamicTargets = new Set<string>();
 
   register(target: InteractionTarget): () => void {
     if (target.metadata.range <= 0 || target.metadata.range > MAX_INTERACTION_RANGE) {
@@ -27,6 +28,7 @@ export class InteractionRegistry {
     const registration = Symbol(target.metadata.id);
     this.registrations.set(target.metadata.id, registration);
     this.targets.set(target.metadata.id, target);
+    if (target.getPosition) this.dynamicTargets.add(target.metadata.id);
     this.addToBucket(target);
     return () => {
       if (this.registrations.get(target.metadata.id) === registration) {
@@ -39,6 +41,8 @@ export class InteractionRegistry {
     if (!this.targets.has(target.metadata.id)) return;
     this.removeFromBucket(target.metadata.id);
     this.targets.set(target.metadata.id, target);
+    if (target.getPosition) this.dynamicTargets.add(target.metadata.id);
+    else this.dynamicTargets.delete(target.metadata.id);
     this.addToBucket(target);
   }
 
@@ -46,18 +50,21 @@ export class InteractionRegistry {
     this.removeFromBucket(id);
     this.targets.delete(id);
     this.registrations.delete(id);
+    this.dynamicTargets.delete(id);
   }
 
   clear(): void {
     this.targets.clear();
     this.buckets.clear();
     this.registrations.clear();
+    this.dynamicTargets.clear();
   }
 
   findNearest(
     position: GameCoordinate,
     lineOfSight?: (target: InteractionTarget) => boolean,
   ): NearbyInteraction | null {
+    this.refreshDynamicTargets();
     const centerX = cellCoordinate(position.x);
     const centerZ = cellCoordinate(position.z);
     const cellRadius = Math.ceil(MAX_INTERACTION_RANGE / CELL_SIZE);
@@ -88,6 +95,22 @@ export class InteractionRegistry {
       }
     }
     return nearest;
+  }
+
+  private refreshDynamicTargets(): void {
+    for (const id of this.dynamicTargets) {
+      const target = this.targets.get(id);
+      if (!target?.getPosition) continue;
+      const position = target.getPosition();
+      if (
+        target.position.x === position.x &&
+        target.position.y === position.y &&
+        target.position.z === position.z
+      ) {
+        continue;
+      }
+      this.update({ ...target, position });
+    }
   }
 
   private addToBucket(target: InteractionTarget): void {

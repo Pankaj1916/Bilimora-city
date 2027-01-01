@@ -23,8 +23,9 @@ export function VehicleInput() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
+        event.defaultPrevented ||
         useGameStore.getState().status !== "playing" ||
-        !useVehicleStore.getState().activeVehicleId ||
+        useVehicleStore.getState().vehicleMode !== "driving" ||
         isUiControl(event.target)
       )
         return;

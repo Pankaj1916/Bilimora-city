@@ -40,7 +40,7 @@ export function PlayerController({
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTextInputTarget(event.target)) return;
       if (useGameStore.getState().status !== "playing") return;
-      if (useVehicleStore.getState().activeVehicleId) return;
+      if (useVehicleStore.getState().vehicleMode !== "onFoot") return;
       if (!movementKeys.has(event.code) && event.code !== "Space") return;
       event.preventDefault();
       keysRef.current.add(event.code);
@@ -69,7 +69,7 @@ export function PlayerController({
     if (!body) return;
 
     const store = useGameStore.getState();
-    if (useVehicleStore.getState().activeVehicleId) {
+    if (useVehicleStore.getState().vehicleMode !== "onFoot") {
       keysRef.current.clear();
       jumpQueuedRef.current = false;
       return;

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 
 loadDotenv({ path: resolve(process.cwd(), "../../.env") });
+loadDotenv({ path: resolve(process.cwd(), ".env") });
 
 const prismaCli = [
   resolve(process.cwd(), "node_modules/prisma/build/index.js"),
