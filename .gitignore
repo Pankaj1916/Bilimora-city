@@ -12,3 +12,4 @@ apps/game/dist/
 apps/server/dist/
 packages/*/dist/
 infrastructure/docker/postgres-data/
+apps/server/uploads/

@@ -1,46 +1,43 @@
-import { useEffect } from "react";
-import { OrbitControls, Sky } from "@react-three/drei";
+import { lazy, Suspense, useEffect } from "react";
+import { Sky } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import {
-  defaultCameraConfig,
   defaultEnvironmentConfiguration,
-  defaultPhysicsConfig,
   defaultRendererConfig,
 } from "@virtual-bilimora/game-config";
 import * as THREE from "three";
 import { useGameStore } from "@/store/game-store";
+import { PreviewCharacter } from "./PreviewCharacter";
+import { AmbientAudioLifecycle } from "./environment/audio/AmbientAudioLifecycle";
 
-export function CameraSystem() {
-  return (
-    <OrbitControls
-      makeDefault
-      target={defaultCameraConfig.target}
-      minDistance={defaultCameraConfig.minDistance}
-      maxDistance={defaultCameraConfig.maxDistance}
-      maxPolarAngle={Math.PI / 2.05}
-      enableDamping
-    />
-  );
-}
+const PlayableWorld = lazy(() =>
+  import("./PlayableWorld").then((module) => ({ default: module.PlayableWorld })),
+);
 
 export function LightingSystem() {
+  const quality = useGameStore((state) => state.quality);
+  const shadowMapSize = quality === "high" ? 2048 : 1024;
+
   return (
     <>
       <hemisphereLight
         args={["#d9edff", "#54644a", defaultEnvironmentConfiguration.ambientLightIntensity]}
       />
+      <ambientLight intensity={0.2} color="#fff5e4" />
       <directionalLight
-        castShadow={defaultRendererConfig.shadows}
-        position={[70, 95, 25]}
+        castShadow={quality !== "low"}
+        position={[18, 28, 12]}
         intensity={defaultEnvironmentConfiguration.sunlightIntensity}
         color="#fff0d6"
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-camera-left={-120}
-        shadow-camera-right={120}
-        shadow-camera-top={120}
-        shadow-camera-bottom={-120}
-        shadow-bias={-0.0001}
+        shadow-mapSize-width={shadowMapSize}
+        shadow-mapSize-height={shadowMapSize}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
+        shadow-camera-near={1}
+        shadow-camera-far={70}
+        shadow-bias={-0.0002}
       />
     </>
   );
@@ -71,56 +68,32 @@ export function WorldEnvironment() {
   );
 }
 
-export function PhysicsWorld() {
-  const ground = defaultPhysicsConfig.groundLevel;
-  return (
-    <group name="static-world-ground">
-      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, ground, 0]}>
-        <planeGeometry args={[1400, 1400, 1, 1]} />
-        <meshStandardMaterial
-          color={defaultEnvironmentConfiguration.groundColor}
-          roughness={0.92}
-        />
-      </mesh>
-      <gridHelper args={[360, 48, "#84927a", "#8e9a84"]} position={[0, ground + 0.015, 0]} />
-      <mesh receiveShadow position={[0, 0.035, 0]}>
-        <boxGeometry args={[8, 0.07, 8]} />
-        <meshStandardMaterial color="#c4b28d" roughness={0.86} />
-      </mesh>
-    </group>
-  );
-}
-
-export function PlayerSystem() {
-  const spawn = useGameStore((state) => state.player.spawnPosition);
-  return <group name="initial-spawn" position={[spawn.x, spawn.y, spawn.z]} />;
-}
-
 export function GameScene() {
   const { gl, scene } = useThree();
   const quality = useGameStore((state) => state.quality);
+  const status = useGameStore((state) => state.status);
 
   useEffect(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.toneMappingExposure = defaultRendererConfig.exposure;
     gl.outputColorSpace = THREE.SRGBColorSpace;
-    gl.shadowMap.enabled = defaultRendererConfig.shadows;
+    gl.shadowMap.enabled = quality !== "low";
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
     scene.background = new THREE.Color(defaultEnvironmentConfiguration.skyColor);
-  }, [gl, scene]);
-
-  useEffect(() => {
-    gl.setPixelRatio(Math.min(window.devicePixelRatio, defaultRendererConfig.dpr[quality]));
-    gl.shadowMap.enabled = quality !== "low";
-  }, [gl, quality]);
+  }, [gl, quality, scene]);
 
   return (
     <>
-      <CameraSystem />
+      <AmbientAudioLifecycle />
       <WorldEnvironment />
       <LightingSystem />
-      <PhysicsWorld />
-      <PlayerSystem />
+      {status === "playing" || status === "paused" ? (
+        <Suspense fallback={null}>
+          <PlayableWorld />
+        </Suspense>
+      ) : (
+        <PreviewCharacter />
+      )}
     </>
   );
 }

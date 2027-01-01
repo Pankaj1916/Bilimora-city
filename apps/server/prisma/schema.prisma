@@ -8,13 +8,15 @@ datasource db {
 }
 
 model World {
-  id          String            @id @default(cuid())
-  slug        String            @unique
-  name        String
-  version     String            @default("0.1.0")
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  spawnPoints WorldSpawnPoint[]
+  id           String            @id @default(cuid())
+  slug         String            @unique
+  name         String
+  version      String            @default("0.1.0")
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  spawnPoints  WorldSpawnPoint[]
+  playerStates PlayerGameState[]
+  vehicleStates PlayerVehicleState[]
 
   @@index([name])
 }
@@ -31,4 +33,120 @@ model WorldSpawnPoint {
   world     World    @relation(fields: [worldId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([worldId])
+}
+
+model User {
+  id              String            @id @default(cuid())
+  email           String            @unique
+  username        String            @unique
+  passwordHash    String
+  emailVerified   Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  profile         PlayerProfile?
+  gameStates      PlayerGameState[]
+  settings        PlayerSettings?
+  refreshSessions RefreshSession[]
+  emailTokens     EmailToken[]
+  vehicleStates   PlayerVehicleState[]
+
+  @@index([createdAt])
+}
+
+model PlayerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String   @db.VarChar(40)
+  avatarUrl   String?  @db.VarChar(512)
+  bio         String   @default("") @db.VarChar(280)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+}
+
+model PlayerGameState {
+  id          String   @id @default(cuid())
+  userId      String
+  worldId     String
+  positionX   Float
+  positionY   Float
+  positionZ   Float
+  rotationY   Float    @default(0)
+  playerLevel Int      @default(1)
+  experience  Int      @default(0)
+  health      Int      @default(100)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  world       World    @relation(fields: [worldId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([userId, worldId])
+  @@index([worldId])
+}
+
+model PlayerVehicleState {
+  id        String   @id @default(cuid())
+  userId    String
+  worldId   String
+  vehicleId String   @db.VarChar(64)
+  positionX Float
+  positionY Float
+  positionZ Float
+  rotationY Float    @default(0)
+  health    Int      @default(100)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  world     World    @relation(fields: [worldId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([userId, worldId, vehicleId])
+  @@index([worldId, vehicleId])
+}
+
+model PlayerSettings {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  masterVolume       Float    @default(0.8)
+  musicVolume        Float    @default(0.6)
+  soundEffectsVolume Float    @default(0.8)
+  graphicsQuality    String   @default("high") @db.VarChar(12)
+  mouseSensitivity   Float    @default(1)
+  cameraSensitivity  Float    @default(1)
+  invertY            Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+}
+
+model RefreshSession {
+  id        String    @id
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+model EmailToken {
+  id        String            @id @default(cuid())
+  userId    String
+  tokenHash String            @unique
+  purpose   EmailTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime          @default(now())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, purpose, usedAt])
+  @@index([expiresAt])
 }
